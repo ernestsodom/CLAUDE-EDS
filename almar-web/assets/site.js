@@ -202,7 +202,7 @@ function galleryPage(g) {
  ${g.intro ? `<p class="lede" style="max-width:52ch">${esc(g.intro)}</p>` : ''}</div>
  <figure class="gcover">${coverOf(g)}</figure></div>
  <div class="meta"><div class="chips">${gs.map((x) => `<a class="chip${x === g ? ' on' : ''}" href="#${x.slug}">${esc(x.t)}</a>`).join('')}</div><span class="count" id="gcount"></span></div></div></div>
- <div class="wrap"><div class="masonry" id="masonry"></div><div class="more"><button class="btn" id="moreBtn" type="button">Cargar más fotografías</button></div></div>
+ <div class="wrap" style="max-width:1440px"><div class="masonry" id="masonry"></div><div class="more"><button class="btn" id="moreBtn" type="button">Cargar más fotografías</button></div></div>
  ${gs.length > 1 ? `<div class="gnext" style="margin-top:clamp(48px,6vw,80px)"><div class="wrap"><a href="#${prev.slug}"><span class="eyebrow">← Anterior</span><b>${esc(prev.t)}</b></a><a href="#${next.slug}"><span class="eyebrow">Siguiente →</span><b>${esc(next.t)}</b></a></div></div>` : ''}`;
 }
 function mountGallery(g) {
