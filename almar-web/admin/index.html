@@ -288,6 +288,20 @@ main{padding:28px max(16px,env(safe-area-inset-right,0px)) 60px clamp(16px,3vw,4
 .byurl summary{cursor:pointer;color:var(--ink-3);font-size:.85rem}
 .byurl .addurl{margin-top:10px}
 .cat .ctrl .btn svg{width:16px;height:16px}
+
+/* Ordenar y portada */
+.cat .cov{position:relative;padding:0;border:0;cursor:pointer;display:block}
+.cat .cov span{position:absolute;left:6px;bottom:6px;font-size:.66rem;font-weight:700;background:var(--rose);color:#fff;border-radius:4px;padding:2px 6px}
+.cat .cov:hover img{opacity:.85}
+.saved{font-style:normal;font-weight:600;color:var(--good);font-size:.74rem}
+.pgrid.mode-order .phw{cursor:grab}
+.pgrid.mode-order .ph{cursor:grab}
+.phw.ghost{opacity:.35}
+.phw.chosen .ph{outline:3px solid var(--rose);outline-offset:-3px}
+.phn{position:absolute;left:4px;top:4px;z-index:2;min-width:22px;height:20px;border-radius:999px;background:rgba(20,12,16,.72);color:#fff;font-size:.68rem;font-weight:700;display:grid;place-items:center;padding:0 5px;pointer-events:none;font-variant-numeric:tabular-nums}
+.phfirst{position:absolute;left:4px;bottom:4px;z-index:2;height:24px;min-width:28px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#1e1a1c;font-size:.85rem;cursor:pointer;padding:0 6px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.phfirst:hover{background:var(--rose);color:#fff}
+.pgrid.mode-order .ph.cover::before{top:auto;bottom:4px;left:auto;right:4px}
 </style>
 </head>
 <body>
@@ -338,6 +352,7 @@ main{padding:28px max(16px,env(safe-area-inset-right,0px)) 60px clamp(16px,3vw,4
 
 <script src="/assets/schema.js"></script>
 <script src="/assets/data.js"></script>
+<script src="/assets/vendor/Sortable.min.js"></script>
 <script src="/assets/admin.js"></script>
 </body>
 </html>

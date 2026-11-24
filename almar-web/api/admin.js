@@ -42,21 +42,32 @@ export default async function handler(req, res) {
       if (q.length) await sql.transaction(q);
       return json(res, 200, { ok: true, saved: entries.length, reset: resets.length });
     }
+    // Guardar una categoría: SOLO se mezclan los campos enviados (otra pestaña no borra lo que no tocó).
+    // La lista de fotos subidas (extra) la manejan solo las acciones de subir/agregar/eliminar.
     if (req.method === 'POST' && action === 'gallery') {
       const { key, data } = body(req);
       if (!KEY.test(key || '') || typeof data !== 'object' || !data) return json(res, 400, { error: 'Datos inválidos.' });
-      const clean = {
-        title: clip(data.title, 80) || undefined,
-        intro: clip(data.intro, 600) || '',
-        visible: data.visible !== false,
-        order: Number.isFinite(+data.order) ? +data.order : undefined,
-        cover: clip(data.cover, 300) || undefined,
-        hidden: (Array.isArray(data.hidden) ? data.hidden : []).slice(0, 2000).map((x) => clip(x, 300)),
-        extra: (Array.isArray(data.extra) ? data.extra : []).filter((u) => /^https:\/\/\S+$/i.test(u) || PHOTO_URL.test(u)).slice(0, 1000).map((x) => clip(x, 500))
-      };
-      await sql`INSERT INTO galleries (key, data) VALUES (${key}, ${JSON.stringify(clean)}::jsonb)
-        ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`;
-      return json(res, 200, { ok: true });
+      const patch = {};
+      const list = (v, n) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string').slice(0, n).map((x) => clip(x, 500));
+      if ('title' in data) patch.title = clip(String(data.title || '').trim(), 80) || null;
+      if ('intro' in data) patch.intro = clip(String(data.intro || '').trim(), 600);
+      if ('visible' in data) patch.visible = data.visible !== false;
+      if ('order' in data && Number.isFinite(+data.order)) patch.order = +data.order;
+      if ('cover' in data) patch.cover = data.cover ? clip(data.cover, 500) : null;
+      if ('hidden' in data) patch.hidden = list(data.hidden, 3000);
+      if ('sort' in data) patch.sort = list(data.sort, 3000);
+      if (!Object.keys(patch).length) return json(res, 400, { error: 'Nada que guardar.' });
+      const [row] = await sql`INSERT INTO galleries (key, data) VALUES (${key}, ${JSON.stringify(patch)}::jsonb)
+        ON CONFLICT (key) DO UPDATE SET data = galleries.data || EXCLUDED.data, updated_at = now()
+        RETURNING data`;
+      return json(res, 200, { ok: true, data: row.data });
+    }
+    // Agregar una foto por enlace: se antepone en forma atómica
+    if (req.method === 'POST' && action === 'gallery-addurl') {
+      const { key, url } = body(req);
+      if (!KEY.test(key || '') || !/^https:\/\/\S+$/i.test(url || '')) return json(res, 400, { error: 'Pega un enlace que empiece con https://' });
+      const data = await prependExtra(sql, key, clip(url, 500));
+      return json(res, 200, { ok: true, data });
     }
     if (req.method === 'POST' && action === 'lead') {
       const { id, status, notas } = body(req);
@@ -110,11 +121,22 @@ export default async function handler(req, res) {
       const [row] = await sql`INSERT INTO photos (gallery, mime, w, h, bytes, full_img, thumb_img)
         VALUES (${gallery}, ${mime}, ${W}, ${H}, ${f.length + tb.length}, ${'\\x' + f.toString('hex')}::bytea, ${'\\x' + tb.toString('hex')}::bytea)
         RETURNING id`;
-      return json(res, 200, { url: `/api/photo?id=${row.id}&w=${W}&h=${H}` });
+      const url = `/api/photo?id=${row.id}&w=${W}&h=${H}`;
+      const data = await prependExtra(sql, gallery, url);
+      return json(res, 200, { url, data });
     }
     if (req.method === 'POST' && action === 'photo-delete') {
       const { id } = body(req);
       if (!Number.isInteger(id)) return json(res, 400, { error: 'Foto inválida.' });
+      // Se quita de la galería (fotos, ocultas, orden y portada) y luego se borra el archivo
+      const pat = `/api/photo?id=${id}&%`;
+      await sql`UPDATE galleries SET data = (CASE WHEN data->>'cover' LIKE ${pat} THEN data - 'cover' ELSE data END)
+          || jsonb_build_object(
+            'extra', coalesce((SELECT jsonb_agg(e) FROM jsonb_array_elements(coalesce(data->'extra', '[]'::jsonb)) e WHERE e #>> '{}' NOT LIKE ${pat}), '[]'::jsonb),
+            'hidden', coalesce((SELECT jsonb_agg(e) FROM jsonb_array_elements(coalesce(data->'hidden', '[]'::jsonb)) e WHERE e #>> '{}' NOT LIKE ${pat}), '[]'::jsonb),
+            'sort', coalesce((SELECT jsonb_agg(e) FROM jsonb_array_elements(coalesce(data->'sort', '[]'::jsonb)) e WHERE e #>> '{}' NOT LIKE ${pat}), '[]'::jsonb)),
+          updated_at = now()
+        WHERE data::text LIKE ${'%/api/photo?id=' + id + '&%'}`;
       await sql`DELETE FROM photos WHERE id = ${id}`;
       return json(res, 200, { ok: true });
     }
@@ -175,4 +197,17 @@ async function stats(sql, daysParam) {
     daily, pages, clicks, devices,
     funnel: funnel[0]
   };
+}
+
+// Antepone una foto a la lista de la galería (y al orden manual, si existe) en una sola sentencia
+async function prependExtra(sql, key, url) {
+  const one = JSON.stringify([url]);
+  const [row] = await sql`INSERT INTO galleries (key, data) VALUES (${key}, jsonb_build_object('extra', ${one}::jsonb))
+    ON CONFLICT (key) DO UPDATE SET data = galleries.data
+      || jsonb_build_object('extra', ${one}::jsonb || coalesce(galleries.data->'extra', '[]'::jsonb))
+      || CASE WHEN jsonb_array_length(coalesce(galleries.data->'sort', '[]'::jsonb)) > 0
+              THEN jsonb_build_object('sort', ${one}::jsonb || (galleries.data->'sort')) ELSE '{}'::jsonb END,
+      updated_at = now()
+    RETURNING data`;
+  return row.data;
 }

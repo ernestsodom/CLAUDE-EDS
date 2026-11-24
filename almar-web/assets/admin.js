@@ -72,9 +72,20 @@ function nav(cur) {
   $('#nav').innerHTML = VIEWS.map(([id, label, ic]) => `<button type="button" data-v="${id}" class="${id === cur ? 'on' : ''}">${ICON[ic]}${label}${id === 'presupuestos' && newLeads ? `<span class="badge">${newLeads}</span>` : ''}</button>`).join('');
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { location.hash = b.dataset.v; $('#side').classList.remove('open'); } });
-addEventListener('hashchange', () => { if (!$('#app').hidden) go(location.hash.slice(1)); });
+let curView = null;
+addEventListener('hashchange', () => {
+  if ($('#app').hidden) return;
+  const v = location.hash.slice(1);
+  if (Object.keys(draft).length && (curView === 'textos' || curView === 'contacto') && v !== curView) {
+    if (!confirm('Tienes cambios sin guardar en los textos. ¿Salir sin guardarlos?')) { history.replaceState(null, '', '#' + curView); nav(curView); return; }
+    draft = {};
+  }
+  go(v);
+});
+addEventListener('beforeunload', (e) => { if (Object.keys(draft).length || uploading) { e.preventDefault(); e.returnValue = ''; } });
 function go(v) {
   if (!VIEWS.some((x) => x[0] === v)) v = 'panel';
+  curView = v;
   nav(v); window.scrollTo(0, 0);
   ({ panel: viewPanel, presupuestos: viewLeads, textos: viewTexts, categorias: viewCats, contacto: viewContact })[v]();
 }
@@ -397,7 +408,12 @@ async function renderNotifyCard() {
 // Fotos subidas desde el computador: /api/photo?id=N&w=&h=  (miniatura: &s=t)
 const upId = (p) => { const m = /^\/api\/photo\?id=(\d+)/.exec(p || ''); return m ? +m[1] : null; };
 const thumb = (p) => (upId(p) ? `/api/photo?id=${upId(p)}&s=t` : /^https:/.test(p) ? p : '/img/' + p);
-let openPhotos = null, photoMode = 'cover', uploading = false;
+let openPhotos = null, photoMode = 'order', uploading = false, sortable = null;
+const MODES = {
+  order: ['Ordenar', 'Arrastra las fotos para cambiar su orden en la galería. Con ⇤ mandas una foto al primer lugar. Se guarda solo.'],
+  cover: ['Portada', 'Toca cualquier foto para usarla como portada de la galería.'],
+  hide: ['Mostrar / ocultar', 'Toca una foto para ocultarla o volver a mostrarla en el sitio.']
+};
 async function viewCats() {
   view.innerHTML = '<div class="skel"></div>';
   try { await loadContent(); } catch (ex) { view.innerHTML = `<div class="empty">${esc(ex.message)}</div>`; return; }
@@ -406,50 +422,73 @@ async function viewCats() {
 function catState() {
   return window.ALMAR_GALLERIES.map((m, i) => {
     const c = GCFG[m.k] || {};
-    return { ...m, title: c.title || m.t, intro: c.intro || '', visible: c.visible !== false, order: c.order ?? i, cover: c.cover || (GAL[m.k].find((it) => it[1].includes(m.cover + '.') || it[1].includes(m.cover + '-')) || [])[1], hidden: c.hidden || [], extra: c.extra || [] };
+    const def = (GAL[m.k].find((it) => it[1].includes(m.cover + '.') || it[1].includes(m.cover + '-')) || [])[1];
+    return { ...m, title: c.title || m.t, intro: c.intro || '', visible: c.visible !== false, order: c.order ?? i, cover: c.cover || def, hidden: c.hidden || [], extra: c.extra || [], sort: c.sort || [] };
   }).sort((a, b) => a.order - b.order);
 }
+// Mismo orden que ve el público: subidas primero, luego las originales; el orden manual manda
+function orderedItems(c) {
+  let all = c.extra.map((u) => [u, u]).concat(GAL[c.k].map((it) => [it[0], it[1]]));
+  if (c.sort.length) {
+    const pos = new Map(c.sort.map((k, n) => [k, n]));
+    all = all.map((x, n) => [...x, n]).sort((a, b) => (pos.get(a[1]) ?? 1e6 + a[2]) - (pos.get(b[1]) ?? 1e6 + b[2]));
+  }
+  return all;
+}
+// Guarda solo los campos indicados; el servidor los mezcla con lo que ya existe
+async function patchCat(k, fields) {
+  const r = await api('/api/admin?action=gallery', { method: 'POST', body: JSON.stringify({ key: k, data: fields }) });
+  GCFG[k] = r.data;
+}
 function renderCats() {
+  const prevScroll = view.querySelector('.pgrid')?.scrollTop || 0;
   const cats = catState();
-  view.innerHTML = `<div class="top"><div><h1>Categorías</h1><p>Cambia el nombre, el texto, la portada, el orden y las fotos de cada galería. Puedes subir fotos desde tu computador.</p></div><span class="usage" id="usage"></span></div>
+  view.innerHTML = `<div class="top"><div><h1>Categorías</h1><p>Cambia el nombre, el texto, la portada, el orden y las fotos de cada galería. Los cambios se guardan solos.</p></div><span class="usage" id="usage"></span></div>
   <div class="cats">${cats.map((c, idx) => {
-    const items = c.extra.map((u) => [u, u]).concat(GAL[c.k].map((it) => [it[0], it[1]]));
+    const items = orderedItems(c);
     const cov = items.find((it) => it[1] === c.cover) || items[0];
     const shown = items.filter((it) => !c.hidden.includes(it[1])).length;
     const nUp = c.extra.filter(upId).length;
+    const open = openPhotos === c.k;
     return `<div class="card cat" data-k="${c.k}">
-      <div class="cov">${cov ? `<img src="${esc(thumb(cov[0]))}" alt="" loading="lazy">` : ''}</div>
-      <div class="info"><div class="field"><label for="ct_${c.k}">Nombre</label><input id="ct_${c.k}" data-f="title" value="${esc(c.title)}"></div>
+      <button type="button" class="cov" data-gocover title="Cambiar portada">${cov ? `<img src="${esc(thumb(cov[0]))}" alt="Portada de ${esc(c.title)}" loading="lazy">` : ''}<span>Portada</span></button>
+      <div class="info"><div class="field"><label for="ct_${c.k}">Nombre <em class="saved" data-saved></em></label><input id="ct_${c.k}" data-f="title" value="${esc(c.title)}"></div>
         <div class="field"><label for="ci_${c.k}">Texto de presentación (opcional)</label><textarea id="ci_${c.k}" data-f="intro" rows="2">${esc(c.intro)}</textarea></div>
-        <small style="color:var(--ink-3)">${shown} de ${items.length} fotos visibles${nUp ? ` · ${nUp} subida${nUp > 1 ? 's' : ''} por ti` : ''} · <a href="/#${c.slug}" target="_blank" rel="noopener">ver galería ↗</a></small></div>
-      <div class="ctrl"><label class="switch"><input type="checkbox" data-f="visible" ${c.visible ? 'checked' : ''}>${c.visible ? 'Visible' : 'Oculta'}</label>
-        <div class="order"><button type="button" data-move="-1" aria-label="Subir" ${idx === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move="1" aria-label="Bajar" ${idx === cats.length - 1 ? 'disabled' : ''}>↓</button></div>
+        <small style="color:var(--ink-3)" data-count>${shown} de ${items.length} fotos visibles${nUp ? ` · ${nUp} subida${nUp > 1 ? 's' : ''} por ti` : ''}${c.sort.length ? ' · orden personalizado' : ''} · <a href="/#${c.slug}" target="_blank" rel="noopener">ver galería ↗</a></small></div>
+      <div class="ctrl"><label class="switch"><input type="checkbox" data-f="visible" ${c.visible ? 'checked' : ''}><span>${c.visible ? 'Visible' : 'Oculta'}</span></label>
+        <div class="order" title="Posición de la galería en el menú"><button type="button" data-move="-1" aria-label="Subir galería" ${idx === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move="1" aria-label="Bajar galería" ${idx === cats.length - 1 ? 'disabled' : ''}>↓</button></div>
         <button class="btn pri" type="button" data-upload>${ICON.up}Subir fotos</button>
-        <button class="btn" type="button" data-photos>${openPhotos === c.k ? 'Cerrar fotos' : 'Portada y fotos'}</button>
-        <button class="btn" type="button" data-save>Guardar</button></div>
-      ${openPhotos === c.k ? `<div class="photos">
+        <button class="btn" type="button" data-photos>${open ? 'Cerrar fotos' : 'Ordenar, portada y fotos'}</button></div>
+      ${open ? `<div class="photos">
         <label class="drop" data-drop>
           <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple data-file>
           ${ICON.up}<b>Arrastra tus fotos aquí</b><span>o <u>elígelas desde tu computador</u></span>
-          <small>JPG, PNG o WebP, varias a la vez. Se ajustan solas a 2000 px para que carguen rápido. Las nuevas aparecen primero en la galería.</small>
+          <small>JPG, PNG o WebP, varias a la vez. Se ajustan solas a 2000 px para que carguen rápido. Las nuevas quedan primeras.</small>
           <span class="upprog" data-prog hidden></span>
         </label>
-        <div class="toolbar" style="margin:0"><div class="seg" data-mode><button type="button" data-m="cover" class="${photoMode === 'cover' ? 'on' : ''}">Elegir portada</button><button type="button" data-m="hide" class="${photoMode === 'hide' ? 'on' : ''}">Mostrar / ocultar fotos</button></div><small style="color:var(--ink-3)">${photoMode === 'cover' ? 'Toca una foto para usarla como portada.' : 'Toca una foto para ocultarla o mostrarla en la galería.'}</small></div>
-        <div class="pgrid">${items.map((it) => `<div class="phw"><button type="button" class="ph ${c.hidden.includes(it[1]) ? 'off' : ''} ${it[1] === c.cover ? 'cover' : ''}" data-p="${esc(it[1])}"><img src="${esc(thumb(it[0]))}" alt="" loading="lazy"></button>${upId(it[1]) ? `<button type="button" class="phdel" data-delphoto="${esc(it[1])}" aria-label="Eliminar foto" title="Eliminar esta foto">×</button>` : ''}</div>`).join('')}</div>
+        <div class="toolbar" style="margin:0"><div class="seg" data-mode>${Object.entries(MODES).map(([m, [l]]) => `<button type="button" data-m="${m}" class="${photoMode === m ? 'on' : ''}">${l}</button>`).join('')}</div>
+          <small style="color:var(--ink-3)">${MODES[photoMode][1]}</small>
+          ${photoMode === 'order' && c.sort.length ? '<button class="btn ghost" type="button" data-resetsort>Volver al orden original</button>' : ''}</div>
+        <div class="pgrid mode-${photoMode}" data-grid>${items.map((it, n) => `<div class="phw" data-p="${esc(it[1])}"><button type="button" class="ph ${c.hidden.includes(it[1]) ? 'off' : ''} ${it[1] === c.cover ? 'cover' : ''}" data-p="${esc(it[1])}"><img src="${esc(thumb(it[0]))}" alt="" loading="lazy" draggable="false"></button>${photoMode === 'order' ? `<span class="phn">${n + 1}</span>${n ? `<button type="button" class="phfirst" data-first="${esc(it[1])}" title="Mover al primer lugar" aria-label="Mover al primer lugar">⇤</button>` : ''}` : ''}${upId(it[1]) ? `<button type="button" class="phdel" data-delphoto="${esc(it[1])}" aria-label="Eliminar foto" title="Eliminar esta foto">×</button>` : ''}</div>`).join('')}</div>
         <details class="byurl"><summary>Agregar una foto por enlace</summary><div class="addurl"><input type="url" placeholder="https://…jpg" data-addurl><button class="btn" type="button" data-add>Agregar</button></div></details></div>` : ''}
     </div>`;
   }).join('')}</div>`;
+  const grid = view.querySelector('[data-grid]');
+  if (grid) grid.scrollTop = prevScroll;
+  sortable = null;
+  if (grid && photoMode === 'order' && window.Sortable) {
+    sortable = window.Sortable.create(grid, {
+      animation: 150, draggable: '.phw', delay: 180, delayOnTouchOnly: true, ghostClass: 'ghost', chosenClass: 'chosen', scrollSensitivity: 80,
+      onEnd: (ev) => { if (ev.oldIndex !== ev.newIndex) saveSort(grid.closest('.cat').dataset.k, [...grid.querySelectorAll('.phw')].map((el) => el.dataset.p)); }
+    });
+  }
   api('/api/admin?action=photo-usage').then((u) => { const el = $('#usage'); if (el && u.n) el.textContent = `${u.n} foto${u.n > 1 ? 's' : ''} subida${u.n > 1 ? 's' : ''} · ${u.mb} MB usados`; }).catch(() => {});
 }
-function catData(k) {
-  const card = view.querySelector(`.cat[data-k="${k}"]`); const c = catState().find((x) => x.k === k);
-  return { ...c, title: card.querySelector('[data-f="title"]').value.trim() || c.t, intro: card.querySelector('[data-f="intro"]').value.trim(), visible: card.querySelector('[data-f="visible"]').checked };
+async function saveSort(k, keys) {
+  try { await patchCat(k, { sort: keys }); toast('Orden guardado'); renderCats(); }
+  catch (ex) { toast(ex.message); renderCats(); }
 }
-async function saveCat(c, quiet) {
-  const data = { title: c.title, intro: c.intro, visible: c.visible, order: c.order, cover: c.cover, hidden: c.hidden, extra: c.extra };
-  await api('/api/admin?action=gallery', { method: 'POST', body: JSON.stringify({ key: c.k, data }) });
-  GCFG[c.k] = data; if (!quiet) toast('Categoría guardada');
-}
+function flashSaved(card) { const s = card.querySelector('[data-saved]'); if (!s) return; s.textContent = 'Guardado ✓'; clearTimeout(s._t); s._t = setTimeout(() => { s.textContent = ''; }, 2200); }
 
 // Reduce la foto en el navegador (respeta la orientación de la cámara) y la entrega como JPG
 async function shrink(file, max, q) {
@@ -466,6 +505,7 @@ async function shrink(file, max, q) {
 async function uploadFiles(k, files) {
   if (uploading) { toast('Espera a que termine la subida en curso'); return; }
   const list = [...files].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+  const skipped = files.length - list.length;
   if (!list.length) { toast('Elige archivos de imagen (JPG, PNG o WebP)'); return; }
   uploading = true;
   const prog = view.querySelector(`.cat[data-k="${k}"] [data-prog]`);
@@ -475,55 +515,77 @@ async function uploadFiles(k, files) {
     if (prog) { prog.hidden = false; prog.innerHTML = `Subiendo ${i + 1} de ${list.length}: ${esc(f.name)}<i style="width:${Math.round((i / list.length) * 100)}%"></i>`; }
     try {
       const full = await shrink(f, 2000, 0.85), sm = await shrink(f, 768, 0.8);
-      const { url } = await api('/api/admin?action=photo-upload', { method: 'POST', body: JSON.stringify({ gallery: k, full: full.data, thumb: sm.data, w: full.w, h: full.h }) });
-      const c = catData(k); c.extra = [url].concat(c.extra); await saveCat(c, true); ok++;
+      const r = await api('/api/admin?action=photo-upload', { method: 'POST', body: JSON.stringify({ gallery: k, full: full.data, thumb: sm.data, w: full.w, h: full.h }) });
+      GCFG[k] = r.data; ok++;
     } catch (ex) { fails.push(`${f.name}: ${ex.message}`); }
   }
   uploading = false;
   renderCats();
-  if (fails.length) { toast(`${ok} subida${ok === 1 ? '' : 's'}, ${fails.length} con problemas`); setTimeout(() => alertBox(fails), 50); }
-  else toast(`${ok} foto${ok === 1 ? '' : 's'} subida${ok === 1 ? '' : 's'} y publicada${ok === 1 ? '' : 's'}`);
-}
-function alertBox(lines) {
-  const prog = view.querySelector(`.cat[data-k="${openPhotos}"] [data-prog]`);
-  if (prog) { prog.hidden = false; prog.classList.add('bad'); prog.innerHTML = '<b>No se pudieron subir:</b><br>' + lines.map(esc).join('<br>'); }
+  if (skipped) fails.push(`${skipped} archivo${skipped > 1 ? 's' : ''} que no son fotos se omitieron`);
+  if (fails.length) {
+    toast(`${ok} subida${ok === 1 ? '' : 's'}, revisa los avisos`);
+    const pr = view.querySelector(`.cat[data-k="${k}"] [data-prog]`);
+    if (pr) { pr.hidden = false; pr.classList.add('bad'); pr.innerHTML = '<b>Atención:</b><br>' + fails.map(esc).join('<br>'); }
+  } else toast(`${ok} foto${ok === 1 ? '' : 's'} subida${ok === 1 ? '' : 's'} y publicada${ok === 1 ? '' : 's'}`);
 }
 
 view.addEventListener('click', async (e) => {
   const card = e.target.closest('.cat'); if (!card) return;
   const k = card.dataset.k;
+  const c = catState().find((x) => x.k === k);
   try {
-    if (e.target.closest('[data-save]')) { await saveCat(catData(k)); renderCats(); }
-    else if (e.target.closest('[data-upload]')) { openPhotos = k; renderCats(); view.querySelector(`.cat[data-k="${k}"] [data-file]`).click(); }
+    if (e.target.closest('[data-upload]')) { openPhotos = k; renderCats(); view.querySelector(`.cat[data-k="${k}"] [data-file]`).click(); }
+    else if (e.target.closest('[data-gocover]')) { openPhotos = k; photoMode = 'cover'; renderCats(); view.querySelector(`.cat[data-k="${k}"] .photos`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (e.target.closest('[data-photos]')) { openPhotos = openPhotos === k ? null : k; renderCats(); }
     else if (e.target.closest('[data-m]')) { photoMode = e.target.closest('[data-m]').dataset.m; renderCats(); }
+    else if (e.target.closest('[data-resetsort]')) { await patchCat(k, { sort: [] }); toast('Orden original restaurado'); renderCats(); }
     else if (e.target.closest('[data-move]')) {
       const dir = +e.target.closest('[data-move]').dataset.move; const cats = catState(); const i = cats.findIndex((x) => x.k === k); const j = i + dir;
       [cats[i], cats[j]] = [cats[j], cats[i]];
-      await Promise.all(cats.map((c, n) => { const d = c.k === k ? catData(k) : c; d.order = n; return saveCat(d, true); }));
-      toast('Orden actualizado'); renderCats();
+      await Promise.all(cats.map((x, n) => patchCat(x.k, { order: n })));
+      toast('Orden de galerías actualizado'); renderCats();
+    } else if (e.target.closest('[data-first]')) {
+      const p = e.target.closest('[data-first]').dataset.first;
+      const keys = orderedItems(c).map((it) => it[1]).filter((x) => x !== p);
+      await saveSort(k, [p, ...keys]);
     } else if (e.target.closest('[data-delphoto]')) {
       const b = e.target.closest('[data-delphoto]'); const p = b.dataset.delphoto;
       if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = '¿Borrar?'; b.classList.add('ask'); setTimeout(() => { if (b.isConnected) { b.dataset.confirm = ''; b.textContent = '×'; b.classList.remove('ask'); } }, 4000); return; }
-      const c = catData(k); c.extra = c.extra.filter((x) => x !== p); c.hidden = c.hidden.filter((x) => x !== p); if (c.cover === p) c.cover = undefined;
-      await saveCat(c, true); await api('/api/admin?action=photo-delete', { method: 'POST', body: JSON.stringify({ id: upId(p) }) });
-      toast('Foto eliminada'); renderCats();
+      await api('/api/admin?action=photo-delete', { method: 'POST', body: JSON.stringify({ id: upId(p) }) });
+      await loadContent(); toast('Foto eliminada'); renderCats();
     } else if (e.target.closest('.ph')) {
-      const p = e.target.closest('.ph').dataset.p; const c = catData(k);
-      if (photoMode === 'cover') { c.cover = p; c.hidden = c.hidden.filter((x) => x !== p); }
-      else c.hidden = c.hidden.includes(p) ? c.hidden.filter((x) => x !== p) : c.hidden.concat(p);
-      await saveCat(c, true); toast(photoMode === 'cover' ? 'Portada actualizada' : 'Galería actualizada'); renderCats();
+      if (photoMode === 'order') return;
+      const btn = e.target.closest('.ph'); const p = btn.dataset.p;
+      if (photoMode === 'cover') {
+        await patchCat(k, { cover: p, hidden: c.hidden.filter((x) => x !== p) });
+        card.querySelectorAll('.ph.cover').forEach((x) => x.classList.remove('cover')); btn.classList.add('cover'); btn.classList.remove('off');
+        const img = card.querySelector('.cov img'); if (img) img.src = btn.querySelector('img').src;
+        toast('Portada actualizada');
+      } else {
+        const hidden = c.hidden.includes(p) ? c.hidden.filter((x) => x !== p) : c.hidden.concat(p);
+        await patchCat(k, { hidden });
+        btn.classList.toggle('off', hidden.includes(p));
+        const total = card.querySelectorAll('.ph').length; const cnt = card.querySelector('[data-count]');
+        if (cnt) cnt.firstChild.textContent = cnt.firstChild.textContent.replace(/^\d+/, String(total - hidden.length));
+        toast(hidden.includes(p) ? 'Foto oculta en el sitio' : 'Foto visible en el sitio');
+      }
     } else if (e.target.closest('[data-add]')) {
-      const inp = card.querySelector('[data-addurl]'); const u = inp.value.trim();
-      if (!/^https:\/\/\S+$/i.test(u)) { toast('Pega un enlace que empiece con https://'); return; }
-      const c = catData(k); c.extra = [u].concat(c.extra); await saveCat(c, true); toast('Foto agregada'); renderCats();
+      const u = card.querySelector('[data-addurl]').value.trim();
+      const r = await api('/api/admin?action=gallery-addurl', { method: 'POST', body: JSON.stringify({ key: k, url: u }) });
+      GCFG[k] = r.data; toast('Foto agregada'); renderCats();
     }
   } catch (ex) { toast(ex.message); }
 });
-view.addEventListener('change', (e) => {
+// Nombre, texto y visibilidad se guardan solos al terminar de escribir
+view.addEventListener('change', async (e) => {
   const fi = e.target.closest('[data-file]');
   if (fi) { const k = fi.closest('.cat').dataset.k; if (fi.files.length) uploadFiles(k, fi.files); return; }
-  const sw = e.target.closest('.switch input'); if (sw && sw.closest('.cat')) sw.parentElement.lastChild.textContent = sw.checked ? 'Visible' : 'Oculta';
+  const f = e.target.closest('.cat [data-f]'); if (!f) return;
+  const card = f.closest('.cat'); const k = card.dataset.k; const field = f.dataset.f;
+  const value = field === 'visible' ? f.checked : f.value.trim();
+  if (field === 'visible') f.nextElementSibling.textContent = f.checked ? 'Visible' : 'Oculta';
+  try { await patchCat(k, { [field]: value }); flashSaved(card); if (field !== 'visible') toast('Guardado'); else toast(f.checked ? 'Galería visible' : 'Galería oculta'); }
+  catch (ex) { toast(ex.message); }
 });
 ['dragenter', 'dragover'].forEach((ev) => view.addEventListener(ev, (e) => { const d = e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('over'); } }));
 view.addEventListener('dragleave', (e) => { const d = e.target.closest('[data-drop]'); if (d && !d.contains(e.relatedTarget)) d.classList.remove('over'); });

@@ -21,7 +21,13 @@ function galleries() {
   return window.ALMAR_GALLERIES.map((m, i) => {
     const c = GCFG[m.k] || {};
     const hidden = new Set(c.hidden || []);
-    const items = (c.extra || []).filter((u) => !hidden.has(u)).map(extraItem).concat(GAL[m.k].filter((it) => !hidden.has(it[1])));
+    // Orden base: fotos subidas primero y luego las originales; si hay orden manual (sort), manda ese
+    let all = (c.extra || []).map((u) => ({ key: u, it: extraItem(u) })).concat(GAL[m.k].map((it) => ({ key: it[1], it })));
+    if (Array.isArray(c.sort) && c.sort.length) {
+      const pos = new Map(c.sort.map((k, n) => [k, n]));
+      all = all.map((x, n) => ({ ...x, n })).sort((a, b) => (pos.get(a.key) ?? 1e6 + a.n) - (pos.get(b.key) ?? 1e6 + b.n));
+    }
+    const items = all.filter((x) => !hidden.has(x.key)).map((x) => x.it);
     return { ...m, t: c.title || m.t, intro: c.intro || '', visible: c.visible !== false, order: c.order ?? i, coverPath: c.cover, items };
   }).filter((g) => g.visible).sort((a, b) => a.order - b.order);
 }
@@ -192,8 +198,9 @@ P.galerias = () => {
 const PAGE = 24; let gState = null;
 function galleryPage(g) {
   const gs = galleries(); const idx = gs.indexOf(g); const prev = gs[(idx + gs.length - 1) % gs.length], next = gs[(idx + 1) % gs.length];
-  return `<div class="ghead"><div class="wrap"><div class="crumbs"><a href="#inicio">Inicio</a> / <a href="#galerias">Galerías</a> / ${esc(g.t)}</div><h1>${esc(g.t)}</h1>
- ${g.intro ? `<p class="lede" style="max-width:52ch">${esc(g.intro)}</p>` : ''}
+  return `<div class="ghead"><div class="wrap"><div class="gtop"><div class="gtitle"><div class="crumbs"><a href="#inicio">Inicio</a> / <a href="#galerias">Galerías</a> / ${esc(g.t)}</div><h1>${esc(g.t)}</h1>
+ ${g.intro ? `<p class="lede" style="max-width:52ch">${esc(g.intro)}</p>` : ''}</div>
+ <figure class="gcover">${coverOf(g)}</figure></div>
  <div class="meta"><div class="chips">${gs.map((x) => `<a class="chip${x === g ? ' on' : ''}" href="#${x.slug}">${esc(x.t)}</a>`).join('')}</div><span class="count" id="gcount"></span></div></div></div>
  <div class="wrap"><div class="masonry" id="masonry"></div><div class="more"><button class="btn" id="moreBtn" type="button">Cargar más fotografías</button></div></div>
  ${gs.length > 1 ? `<div class="gnext" style="margin-top:clamp(48px,6vw,80px)"><div class="wrap"><a href="#${prev.slug}"><span class="eyebrow">← Anterior</span><b>${esc(prev.t)}</b></a><a href="#${next.slug}"><span class="eyebrow">Siguiente →</span><b>${esc(next.t)}</b></a></div></div>` : ''}`;
