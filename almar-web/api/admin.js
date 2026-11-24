@@ -2,6 +2,10 @@ import { db, body, clip, json, isAdmin } from './_lib.js';
 import { getNotifySettings, saveNotifySettings, sendWhatsApp, notifyLead, originOf } from './_notify.js';
 
 const KEY = /^[a-z0-9_]{1,40}$/;
+// Fotos subidas desde el computador: /api/photo?id=N&w=ANCHO&h=ALTO
+const PHOTO_URL = /^\/api\/photo\?id=\d+&w=\d+&h=\d+$/;
+const MAX_IMG = 3 * 1024 * 1024;
+const isImg = (b) => b.length > 3 && ((b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || b.slice(8, 12).toString() === 'WEBP');
 const STATUSES = new Set(['nuevo', 'contactado', 'cotizado', 'cerrado', 'descartado']);
 const TZ = 'America/Santiago';
 
@@ -48,7 +52,7 @@ export default async function handler(req, res) {
         order: Number.isFinite(+data.order) ? +data.order : undefined,
         cover: clip(data.cover, 300) || undefined,
         hidden: (Array.isArray(data.hidden) ? data.hidden : []).slice(0, 2000).map((x) => clip(x, 300)),
-        extra: (Array.isArray(data.extra) ? data.extra : []).filter((u) => /^https:\/\/\S+$/i.test(u)).slice(0, 500).map((x) => clip(x, 500))
+        extra: (Array.isArray(data.extra) ? data.extra : []).filter((u) => /^https:\/\/\S+$/i.test(u) || PHOTO_URL.test(u)).slice(0, 1000).map((x) => clip(x, 500))
       };
       await sql`INSERT INTO galleries (key, data) VALUES (${key}, ${JSON.stringify(clean)}::jsonb)
         ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`;
@@ -92,6 +96,31 @@ export default async function handler(req, res) {
       const r = await notifyLead(rows[0], originOf(req));
       const [lead] = await sql`SELECT * FROM leads WHERE id = ${id}`;
       return json(res, r.ok ? 200 : 400, r.ok ? { lead } : { lead, error: `Aviso no enviado (${r.detail}).` });
+    }
+    // Subir una foto (el navegador ya la redujo: completa ≤ 2000 px y miniatura ≤ 768 px)
+    if (req.method === 'POST' && action === 'photo-upload') {
+      const { gallery, full, thumb, w, h } = body(req);
+      if (!KEY.test(gallery || '')) return json(res, 400, { error: 'Galería inválida.' });
+      const dec = (s) => Buffer.from(String(s || '').replace(/^data:image\/[a-z]+;base64,/, ''), 'base64');
+      const f = dec(full), tb = dec(thumb);
+      if (!isImg(f) || !isImg(tb)) return json(res, 400, { error: 'El archivo no es una imagen JPG, PNG o WebP.' });
+      if (f.length > MAX_IMG || tb.length > MAX_IMG) return json(res, 413, { error: 'La foto es demasiado pesada incluso después de reducirla.' });
+      const W = Math.min(Math.max(parseInt(w, 10) || 0, 1), 10000), H = Math.min(Math.max(parseInt(h, 10) || 0, 1), 10000);
+      const mime = f[0] === 0x89 ? 'image/png' : f.slice(8, 12).toString() === 'WEBP' ? 'image/webp' : 'image/jpeg';
+      const [row] = await sql`INSERT INTO photos (gallery, mime, w, h, bytes, full_img, thumb_img)
+        VALUES (${gallery}, ${mime}, ${W}, ${H}, ${f.length + tb.length}, ${'\\x' + f.toString('hex')}::bytea, ${'\\x' + tb.toString('hex')}::bytea)
+        RETURNING id`;
+      return json(res, 200, { url: `/api/photo?id=${row.id}&w=${W}&h=${H}` });
+    }
+    if (req.method === 'POST' && action === 'photo-delete') {
+      const { id } = body(req);
+      if (!Number.isInteger(id)) return json(res, 400, { error: 'Foto inválida.' });
+      await sql`DELETE FROM photos WHERE id = ${id}`;
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === 'GET' && action === 'photo-usage') {
+      const [u] = await sql`SELECT count(*)::int n, coalesce(sum(bytes), 0)::bigint bytes FROM photos`;
+      return json(res, 200, { n: u.n, mb: Math.round(Number(u.bytes) / 1048576) });
     }
     return json(res, 404, { error: 'Acción desconocida.' });
   } catch (e) {

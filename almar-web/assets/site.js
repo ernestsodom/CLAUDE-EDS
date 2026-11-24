@@ -21,11 +21,16 @@ function galleries() {
   return window.ALMAR_GALLERIES.map((m, i) => {
     const c = GCFG[m.k] || {};
     const hidden = new Set(c.hidden || []);
-    const items = GAL[m.k].filter((it) => !hidden.has(it[1])).concat((c.extra || []).map((u) => [u, u, 3, 2, 1]));
+    const items = (c.extra || []).filter((u) => !hidden.has(u)).map(extraItem).concat(GAL[m.k].filter((it) => !hidden.has(it[1])));
     return { ...m, t: c.title || m.t, intro: c.intro || '', visible: c.visible !== false, order: c.order ?? i, coverPath: c.cover, items };
   }).filter((g) => g.visible).sort((a, b) => a.order - b.order);
 }
-const isUrl = (p) => /^https:\/\//.test(p);
+const isUrl = (p) => /^(https:\/\/|\/api\/photo\?)/.test(p);
+// Fotos extra: subidas (/api/photo?id=&w=&h=) usan su miniatura y proporción real; enlaces externos van tal cual
+function extraItem(u) {
+  const m = u.match(/^\/api\/photo\?id=(\d+)&w=(\d+)&h=(\d+)/);
+  return m ? [`/api/photo?id=${m[1]}&s=t`, `/api/photo?id=${m[1]}&s=f`, +m[2], +m[3], 1] : [u, u, 3, 2, 1];
+}
 const frameNo = (p) => { if (isUrl(p)) return ''; const m = p.match(/-(\d+[A-Z]?)(?=$|[-.])/) || p.match(/_(\d+)/); return m ? m[1] : ''; };
 function I(dir, rel, alt, attrs = '') {
   if (isUrl(rel)) return `<img src="${esc(rel)}" alt="${esc(alt)}" loading="lazy" decoding="async" ${attrs}>`;
@@ -34,7 +39,7 @@ function I(dir, rel, alt, attrs = '') {
 const big = (k, alt, a) => I('big', BIG[k], alt, a);
 function findThumb(name) { for (const g in GAL) for (const it of GAL[g]) if (it[1].includes(name + '.') || it[1].includes(name + '-')) return it; return null; }
 const th = (name, alt, a) => { const it = findThumb(name); return it ? I('img', it[0], alt, a) : ''; };
-const coverOf = (g) => { if (g.coverPath) { const it = g.items.find((x) => x[1] === g.coverPath || x[0] === g.coverPath); if (it) return I('img', it[0], g.t); } return th(g.cover, g.t); };
+const coverOf = (g) => { if (g.coverPath) { const key = g.coverPath.startsWith('/api/photo') ? extraItem(g.coverPath)[1] : g.coverPath; const it = g.items.find((x) => x[1] === key || x[0] === key); if (it) return I('img', it[0], g.t); } return th(g.cover, g.t); };
 document.addEventListener('error', (e) => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.r && !t.dataset.f) { t.dataset.f = '1'; t.src = REMOTE + t.dataset.r; } }, true);
 
 /* ---------- Contacto ---------- */

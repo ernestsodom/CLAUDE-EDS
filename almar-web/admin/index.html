@@ -267,6 +267,27 @@ main{padding:28px max(16px,env(safe-area-inset-right,0px)) 60px clamp(16px,3vw,4
 .steps-ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:.88rem;color:var(--ink-2)}
 .steps-ol a{color:var(--rose-ink)}
 .steps-ol code{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.84rem;user-select:all}
+
+/* Subir fotos */
+.usage{font-size:.82rem;color:var(--ink-3);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.usage:empty{display:none}
+.drop{position:relative;display:grid;justify-items:center;gap:6px;text-align:center;padding:26px 18px;border:2px dashed var(--line);border-radius:12px;background:var(--panel-2);cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--rose);background:var(--rose-soft)}
+.drop svg{width:28px;height:28px;color:var(--rose)}
+.drop b{font-size:1rem}
+.drop span{color:var(--ink-2);font-size:.9rem}
+.drop u{color:var(--rose-ink);text-underline-offset:3px}
+.drop small{color:var(--ink-3);font-size:.78rem;max-width:52ch}
+.drop input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.upprog{position:relative;display:block;width:100%;max-width:520px;margin-top:8px;padding:8px 10px 14px;border-radius:8px;background:var(--panel);font-size:.82rem;color:var(--ink-2);overflow:hidden;text-align:left}
+.upprog i{position:absolute;left:0;bottom:0;height:4px;background:var(--rose);transition:width .3s}
+.upprog.bad{background:var(--bad-soft);color:var(--bad)}
+.phw{position:relative}
+.phdel{position:absolute;top:4px;right:4px;z-index:2;min-width:24px;height:24px;border-radius:999px;border:0;background:rgba(20,12,16,.75);color:#fff;font-size:.9rem;line-height:1;cursor:pointer;padding:0 7px}
+.phdel.ask{background:var(--bad);font-size:.7rem;font-weight:700}
+.byurl summary{cursor:pointer;color:var(--ink-3);font-size:.85rem}
+.byurl .addurl{margin-top:10px}
+.cat .ctrl .btn svg{width:16px;height:16px}
 </style>
 </head>
 <body>
