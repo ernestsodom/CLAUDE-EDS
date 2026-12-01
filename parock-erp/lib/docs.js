@@ -1,5 +1,9 @@
 // Generación de documentos HTML (vista previa, impresión y correo) con la identidad PAROCK.
 import { sql } from './db.js';
+import nodemailer from 'nodemailer';
+
+// Correo: SMTP (Gmail/Google Workspace u otro) si está configurado; si no, Resend.
+export const mailConfigured = () => !!((process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) || (process.env.RESEND_API_KEY && process.env.MAIL_FROM));
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = v => Math.round(Number(v) || 0).toLocaleString('es-CL');
@@ -112,8 +116,20 @@ export async function buildDoc(type, id, base, opts = {}) {
 }
 
 export async function sendMail({ to, cc, subject, html, replyTo }) {
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const port = Number(process.env.SMTP_PORT || 465);
+    try {
+      const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
+      const info = await t.sendMail({ from: process.env.MAIL_FROM || `PAROCK <${process.env.SMTP_USER}>`, to: to.join(', '), cc: cc && cc.length ? cc.join(', ') : undefined,
+        subject, html, replyTo: replyTo || process.env.MAIL_REPLY_TO || undefined });
+      return { ok: true, id: info.messageId };
+    } catch (e) {
+      const auth = /auth|535|534|credentials/i.test(String(e.message));
+      return { ok: false, error: auth ? 'El servidor de correo rechazó el usuario o la contraseña de aplicación (SMTP).' : `No se pudo enviar por SMTP: ${String(e.message).slice(0, 160)}` };
+    }
+  }
   const key = process.env.RESEND_API_KEY, from = process.env.MAIL_FROM;
-  if (!key || !from) return { ok: false, error: 'El envío de correo no está configurado (faltan RESEND_API_KEY y MAIL_FROM).' };
+  if (!key || !from) return { ok: false, error: 'El envío de correo no está configurado. Faltan las credenciales SMTP o de Resend en Vercel.' };
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from, to, cc: cc && cc.length ? cc : undefined, subject, html, reply_to: replyTo || process.env.MAIL_REPLY_TO || undefined })

@@ -1,6 +1,7 @@
 import { sql } from '../lib/db.js';
 import { currentUser, makeToken, sessionCookie } from '../lib/auth.js';
 import { MODS, can } from '../lib/perms.js';
+import { mailConfigured } from '../lib/docs.js';
 
 
 export default async function handler(req, res) {
@@ -75,7 +76,7 @@ export default async function handler(req, res) {
     suppliers: sups,
     approvals: apprs,
     emails: mails,
-    mailReady: !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM),
+    mailReady: mailConfigured(),
     sorders: sos.map(o => ({ ...o, lines: sol.filter(l => l.order_id === o.id).map(l => ({ sku: l.sku, qty: l.qty, cost: l.cost })) })),
     images: imgs.map(i => ({ id: i.id, name: i.name, url: `/api/img?id=${i.id}` })),
     audit: audit.map(a => [a.at, a.user_id, a.record, a.detail])

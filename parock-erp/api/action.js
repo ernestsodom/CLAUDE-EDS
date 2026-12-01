@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { sql } from '../lib/db.js';
 import { currentUser, hashPassword, verifyPassword } from '../lib/auth.js';
 import { can, cleanPerms } from '../lib/perms.js';
-import { buildDoc, sendMail } from '../lib/docs.js';
+import { buildDoc, sendMail, mailConfigured } from '../lib/docs.js';
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const fail = (s, m) => { throw new HttpError(s, m); };
@@ -638,7 +638,7 @@ const ACTIONS = {
     const { type, id } = docRef(u, b, 'ver');
     const d = await buildDoc(type, id, baseUrl(req));
     if (!d) fail(404, 'Documento no encontrado');
-    return { html: d.html, to: d.to || '', subject: d.subject, filename: d.filename, mailReady: !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM) };
+    return { html: d.html, to: d.to || '', subject: d.subject, filename: d.filename, mailReady: mailConfigured() };
   },
   async sendDoc(u, b, req) {
     const { type, id } = docRef(u, b, 'enviar');
