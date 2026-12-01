@@ -9,8 +9,8 @@ const iso = d => d ? (d instanceof Date ? d.toISOString().slice(0, 10) : String(
 const fmt = d => d ? iso(d).split('-').reverse().join('-') : '—';
 const NAVY = '#0F1D2B', GOLD = '#A9864E', CREAM = '#F7F3EC', LINE = '#E6DFD3', MUTED = '#5E6875';
 
-function frame({ base, kind, title, subtitle, to, meta, body, note }) {
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+function frame({ base, kind, title, subtitle, to, meta, body, note, filename }) {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(filename || title)}</title>
 <style>@media print{.noprint{display:none}body{background:#fff!important}}</style></head>
 <body style="margin:0;background:#F4F1EA;font-family:Arial,Helvetica,sans-serif;color:#1B2430">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F1EA;padding:24px 0"><tr><td align="center">
@@ -34,6 +34,7 @@ const th = (t, r) => `<th style="text-align:${r ? 'right' : 'left'};font-size:10
 const td = (t, r, b) => `<td style="text-align:${r ? 'right' : 'left'};font-size:13px;padding:9px 8px;border-bottom:1px solid #F0EBE2;${b ? 'font-weight:bold;color:' + NAVY : ''}">${t}</td>`;
 const table = (heads, rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${heads.map(h => th(h[0], h[1])).join('')}</tr>${rows.join('')}</table>`;
 const totals = list => `<table role="presentation" width="100%" style="margin-top:10px"><tr><td></td><td width="260">${list.map(([l, v, b]) => `<table role="presentation" width="100%"><tr><td style="font-size:13px;padding:4px 8px;color:${b ? NAVY : MUTED};${b ? 'font-weight:bold' : ''}">${l}</td><td align="right" style="font-size:${b ? 16 : 13}px;padding:4px 8px;${b ? 'font-weight:bold;color:' + NAVY : ''}">${v}</td></tr></table>`).join('')}</td></tr></table>`;
+const fname = s => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
 const pkg = p => p.upd && p.dpb ? `${p.dpb} displays × ${p.upd} un` : `${p.ucj || 1} un/caja`;
 
 export async function buildDoc(type, id, base, opts = {}) {
@@ -47,7 +48,8 @@ export async function buildDoc(type, id, base, opts = {}) {
       return `<tr>${td(`<b>${esc(l.name)}</b><br><span style="color:${MUTED};font-size:11px">${esc(l.sku)} · DUN ${esc(l.dun || '—')} · ${pkg(l)}</span>`)}${td(N(boxes), 1)}${td(N(l.qty), 1)}${td(clp(l.price * ucj), 1)}${td(clp(sub), 1, 1)}</tr>`;
     });
     const iva = Math.round(net * 0.19);
-    return { to: o.mail, name: o.com, subject: `Orden de compra ${o.number} · PAROCK`, html: frame({ base, kind: 'Orden de compra', title: `Orden de compra N° ${o.number}`,
+    const filename = fname(`OC a ${o.com} ${o.number}`);
+    return { to: o.mail, name: o.com, filename, subject: `Orden de compra ${o.number} · PAROCK`, html: frame({ base, filename, kind: 'Orden de compra', title: `Orden de compra N° ${o.number}`,
       subtitle: `Emitida el ${fmt(o.issued)} · Entrega solicitada ${fmt(o.requested)}`,
       to: `<b style="color:${NAVY}">${esc(o.com)}</b><br>${esc(o.cname)}<br>RUT ${esc(o.rut)}${o.contact ? '<br>' + esc(o.contact) : ''}`,
       meta: `<b>Destino:</b> ${esc(o.cd || '—')}<br><b>Estado:</b> ${esc(o.status)}`,
@@ -59,12 +61,15 @@ export async function buildDoc(type, id, base, opts = {}) {
     if (!o) return null;
     const ls = await sql`select l.*, l.unit_cost::float cost, p.name, p.ucj, p.upd, p.dpb from supplier_order_lines l join products p on p.sku = l.sku where l.order_id = ${id} order by l.line`;
     let tot = 0;
+    const ship = Number(o.shipping) || 0;
     const rows = ls.map(l => { const sub = l.qty * l.cost; tot += sub; return `<tr>${td(`<b>${esc(l.name)}</b><br><span style="color:${MUTED};font-size:11px">${esc(l.sku)} · ${pkg(l)}</span>`)}${td(N(l.qty), 1)}${td(money(l.cost, o.currency), 1)}${td(money(sub, o.currency), 1, 1)}</tr>`; });
-    return { to: o.mail, name: o.sname, subject: `Purchase order / Orden de compra ${o.number} · PAROCK`, html: frame({ base, kind: 'Orden de compra a proveedor', title: `Orden de compra N° ${o.number}`,
+    const netT = tot + ship, iva = o.vat ? Math.round(netT * 0.19 * 100) / 100 : 0;
+    const filename = fname(`OC a ${o.sname} ${o.number}`);
+    return { to: o.mail, name: o.sname, filename, subject: `Purchase order / Orden de compra ${o.number} · PAROCK`, html: frame({ base, filename, kind: 'Orden de compra a proveedor', title: `Orden de compra N° ${o.number}`,
       subtitle: `Emitida el ${fmt(o.issued)}${o.eta ? ' · ETA ' + fmt(o.eta) : ''}`,
       to: `<b style="color:${NAVY}">${esc(o.sname)}</b><br>${o.rut ? 'RUT / Tax ID ' + esc(o.rut) + '<br>' : ''}${esc(o.country || '')}${o.contact ? '<br>' + esc(o.contact) : ''}`,
-      meta: `<b>Moneda:</b> ${esc(o.currency)}<br><b>Estado:</b> ${esc(o.status)}`,
-      body: table([['Producto'], ['Unidades', 1], ['Costo unitario', 1], ['Subtotal', 1]], rows) + totals([['Total', money(tot, o.currency), 1]]),
+      meta: `${o.reason ? `<b>Motivo:</b> ${esc(o.reason)}<br>` : ''}<b>Moneda:</b> ${esc(o.currency)}<br><b>Estado:</b> ${esc(o.status)}`,
+      body: table([['Producto'], ['Unidades', 1], ['Costo unitario', 1], ['Subtotal', 1]], rows) + totals([['Neto productos', money(tot, o.currency)], ...(ship ? [['Despacho', money(ship, o.currency)], ['Neto total', money(netT, o.currency)]] : []), [o.vat ? 'IVA 19%' : 'IVA (exento)', money(iva, o.currency)], ['Total', money(netT + iva, o.currency), 1]]),
       note: [o.notes, opts.message].filter(Boolean).map(x => esc(x).replace(/\n/g, '<br>')).join('<br><br>') }) };
   }
   if (type === 'invoice') {
@@ -77,7 +82,8 @@ export async function buildDoc(type, id, base, opts = {}) {
     const mov = [`<tr>${td(fmt(f.issued))}${td(`${kind} ${f.folio}`)}${td(clp(f.total), 1)}</tr>`,
       ...ncs.map(n => `<tr>${td(fmt(n.issued))}${td('Nota de crédito ' + n.folio)}${td(clp(n.total), 1)}</tr>`),
       ...pays.map(p => `<tr>${td(fmt(p.paid_at))}${td('Pago recibido')}${td(clp(-p.amount), 1)}</tr>`)];
-    return { to: f.mail, name: f.com, subject: `${kind} ${f.folio} · PAROCK`, html: frame({ base, kind, title: `${kind} electrónica N° ${f.folio}`,
+    const filename = fname(`${kind} ${f.folio} ${f.com}`);
+    return { to: f.mail, name: f.com, filename, subject: `${kind} ${f.folio} · PAROCK`, html: frame({ base, filename, kind, title: `${kind} electrónica N° ${f.folio}`,
       subtitle: `Emitida en SII el ${fmt(f.issued)}${f.due ? ' · Vence ' + fmt(f.due) : ''}`,
       to: `<b style="color:${NAVY}">${esc(f.com)}</b><br>${esc(f.cname)}<br>RUT ${esc(f.rut)}`,
       meta: `<b>OC:</b> ${esc((f.po_numbers || []).join(', ') || '—')}<br><b>Tipo DTE:</b> ${f.dte}`,
@@ -95,7 +101,8 @@ export async function buildDoc(type, id, base, opts = {}) {
     const tot = open.reduce((a, i) => a + Number(i.saldo), 0), over = open.filter(i => i.due && iso(i.due) < today);
     const rows = open.map(i => { const d = iso(i.due); const late = d && d < today;
       return `<tr>${td('Factura ' + i.folio)}${td(fmt(i.issued))}${td(`<span style="color:${late ? '#B23A3A' : 'inherit'}">${fmt(d)}${late ? ' · vencida' : ''}</span>`)}${td(clp(i.total), 1)}${td(clp(i.saldo), 1, 1)}</tr>`; });
-    return { to: c.mail, name: c.com, subject: `Estado de cuenta ${c.com} · PAROCK`, html: frame({ base, kind: 'Estado de cuenta', title: 'Estado de cuenta',
+    const filename = fname(`Estado de cuenta ${c.com} ${today.split('-').reverse().join('-')}`);
+    return { to: c.mail, name: c.com, filename, subject: `Estado de cuenta ${c.com} · PAROCK`, html: frame({ base, filename, kind: 'Estado de cuenta', title: 'Estado de cuenta',
       subtitle: `Al ${fmt(today)}`, to: `<b style="color:${NAVY}">${esc(c.com)}</b><br>${esc(c.name)}<br>RUT ${esc(c.rut)}`,
       meta: `<b>Documentos pendientes:</b> ${open.length}<br><b>Vencidos:</b> ${over.length}`,
       body: (rows.length ? table([['Documento'], ['Emisión'], ['Vencimiento'], ['Total', 1], ['Saldo', 1]], rows) : `<p style="font-size:14px">No hay documentos pendientes. ¡Gracias!</p>`) + totals([['Total por pagar', clp(tot), 1]]),

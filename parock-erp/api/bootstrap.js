@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   const [users, clients, products, cprices, pos, lines, desp, invs, pays, purch, stock, loads, fcv, fcl, sales, audit, cfg, roles, opps, acts, sups, sos, sol, imgs, apprs, mails] = await Promise.all([
     sql`select u.id, u.name, u.img, u.email, u.role_id, u.active, coalesce(r.name, u.role) as role, to_char(u.last_login at time zone 'America/Santiago','DD-MM-YYYY HH24:MI') last_login from users u left join roles r on r.id = u.role_id order by u.active desc, u.name`,
     sql`select id, name, rut, com, term, cds, stage, owner, contact, phone, mail, price_mode, rooms, logo from clients order by com`,
-    sql`select sku, name, brand, cat, ean, dun, grams, ucj, cjp, cost, price, img, lead_days, moq, mult, ss, supplier, active, upd, dpb from products order by active desc, sku`,
+    sql`select sku, name, brand, cat, ean, dun, grams, ucj, cjp, cost::float as cost, price::float as price, img, lead_days, moq, mult, ss, supplier, active, upd, dpb from products order by active desc, sku`,
     sql`select client_id, sku, price, to_char(valid_from,'DD-MM-YYYY') as from_d, valid_from, created_by from client_prices order by client_id, sku, valid_from desc, id desc`,
     sql`select id, number, client_id, to_char(issued,'DD-MM-YYYY') f, to_char(requested,'DD-MM-YYYY') req, cd, status, ai, reason from purchase_orders order by issued desc, id desc`,
     sql`select po_id, line, sku, qty, price::float as price, accepted, boxes::float as boxes from po_lines order by po_id, line`,
@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     sql`select id, name, stage, value, owner, note from crm_opportunities order by id`,
     sql`select id, to_char(at,'DD-MM-YYYY') d, time, kind, target, description, owner, status from crm_activities order by at desc, id desc`,
     sql`select id, name, rut, country, category, contact, phone, mail, term, currency, active, notes from suppliers order by name`,
-    sql`select id, number, supplier_id, to_char(issued,'DD-MM-YYYY') f, to_char(eta,'DD-MM-YYYY') eta, status, currency, notes from supplier_orders order by issued desc, id desc`,
+    sql`select id, number, supplier_id, to_char(issued,'DD-MM-YYYY') f, to_char(eta,'DD-MM-YYYY') eta, status, currency, notes, shipping::float as shipping, reason, vat from supplier_orders order by issued desc, id desc`,
     sql`select order_id, line, sku, qty, unit_cost::float as cost from supplier_order_lines order by order_id, line`,
     sql`select id, name from images order by id desc limit 200`,
     sql`select id, doc_type, doc_id, doc_label, requested_by, to_char(requested_at at time zone 'America/Santiago','DD-MM-YYYY HH24:MI') req_at, approver, status, decided_by, to_char(decided_at at time zone 'America/Santiago','DD-MM-YYYY HH24:MI') dec_at, comment from approvals order by id desc limit 400`,

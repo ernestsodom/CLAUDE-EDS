@@ -37,6 +37,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nf=new Intl.NumberFormat('es-CL');
 const N=v=>nf.format(Math.round(v));
 const $$=v=>(v<0?'−$':'$')+nf.format(Math.abs(Math.round(v)));
+const $$2=v=>(v<0?'−$':'$')+Math.abs(Number(v)||0).toLocaleString('es-CL',{maximumFractionDigits:2});
 const MM=v=>'$'+(v/1e6).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+' MM';
 const pct=(v,d=1)=>v==null||!isFinite(v)?'N/D':v.toLocaleString('es-CL',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
 const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
@@ -136,8 +137,8 @@ function formModal({eyebrow='Registro',title,fields,values={},onSave,onDelete,sa
     else if(f.t==='bool')ctl=`<label class="row small" style="gap:8px;font-family:var(--fb);text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink)"><input type="checkbox" id="${id}" ${(v??f.def)?'checked':''} style="width:18px;height:18px;accent-color:var(--gold)"> ${esc(f.cb||'Sí')}</label>`;
     else if(f.t==='textarea')ctl=`<textarea class="inp" style="width:100%;min-height:80px" id="${id}">${esc(v??'')}</textarea>`;
     else if(f.t==='image')ctl=imgPicker(id,v||'');
-    else{const type=f.t==='date'?'date':f.t==='time'?'time':'text';const val=f.t==='date'?toIso(v):Array.isArray(v)?v.join(', '):(v??f.def??'');
-      ctl=`<input class="inp" style="width:100%" id="${id}" type="${type}" value="${esc(val)}" ${f.t==='int'?'inputmode="numeric"':''} ${f.dis?'disabled':''} placeholder="${esc(f.ph||'')}" maxlength="${f.max||200}">`}
+    else{const type=f.t==='date'?'date':f.t==='time'?'time':'text';const val=f.t==='date'?toIso(v):f.t==='num'&&typeof v==='number'?String(v).replace('.',','):Array.isArray(v)?v.join(', '):(v??f.def??'');
+      ctl=`<input class="inp" style="width:100%" id="${id}" type="${type}" value="${esc(val)}" ${f.t==='int'?'inputmode="numeric"':f.t==='num'?'inputmode="decimal"':''} ${f.dis?'disabled':''} placeholder="${esc(f.ph||'')}" maxlength="${f.max||200}">`}
     return `<div id="fw_${f.k}" style="${f.full?'grid-column:1/-1':''}"><label class="tiny muted" style="font-family:var(--fh);font-weight:600;letter-spacing:.06em;text-transform:uppercase">${esc(f.l)}${f.req?' *':''}</label><div style="margin-top:4px">${ctl}</div>${f.help?`<div class="tiny muted" style="margin-top:3px">${f.help}</div>`:''}</div>`};
   modal(`<div><div class="eyebrow" style="color:var(--gold-2)">${esc(eyebrow)}</div><h2>${esc(title)}</h2></div>`,`<div style="padding:22px 26px;display:grid;gap:16px">
     ${note?`<div class="alert a-info">${ic('info')}<div>${note}</div></div>`:''}
@@ -145,7 +146,7 @@ function formModal({eyebrow='Registro',title,fields,values={},onSave,onDelete,sa
     <div class="row between"><div>${onDelete?btnDel('formDelete()'):''}</div><div class="row"><button class="btn btn-line" onclick="closeAll()">Cancelar</button><button class="btn btn-gold" id="fSave" onclick="formSave()">${ic('check')}${esc(saveLabel)}</button></div></div></div>`);
   if(onRender)onRender();
 }
-function formData(){const d={};for(const f of FORM.fields){const e=el('f_'+f.k);if(!e||f.dis)continue;let v=f.t==='bool'?e.checked:e.value;if(f.t==='int')v=String(v).replace(/[^\d-]/g,'');d[f.k]=typeof v==='string'?v.trim():v}return d}
+function formData(){const d={};for(const f of FORM.fields){const e=el('f_'+f.k);if(!e||f.dis)continue;let v=f.t==='bool'?e.checked:e.value;if(f.t==='int')v=String(v).replace(/[^\d-]/g,'');if(f.t==='num')v=String(v).trim()===''?'':numIn(v);d[f.k]=typeof v==='string'?v.trim():v}return d}
 async function formSave(){const d=formData();document.querySelectorAll('#modal .inp.bad').forEach(x=>x.classList.remove('bad'));
   const miss=FORM.fields.filter(f=>f.req&&!f.dis&&(d[f.k]===''||d[f.k]==null));if(miss.length){miss.forEach(f=>el('f_'+f.k)&&el('f_'+f.k).classList.add('bad'));el('f_'+miss[0].k)?.focus();return toast('Completa: '+miss.map(f=>f.l).join(', '),true)}
   const b=el('fSave');const h=b.innerHTML;b.disabled=true;b.textContent='Guardando…';try{const r=await FORM.onSave(d);if(r)closeAll()}finally{const x=el('fSave');if(x){x.disabled=false;x.innerHTML=h}}}
@@ -421,7 +422,7 @@ VIEWS.productos=()=>{
   const tabs=`<div class="tabs" id="ptabs"><button data-t="catalogo" class="${PT.tab==='catalogo'?'on':''}">Catálogo y tarifa regular</button><button data-t="listas" class="${PT.tab==='listas'?'on':''}">Listas de precio por cliente<span class="c">${CLIENTS.filter(c=>c.priceMode==='especial').length} diferenciadas</span></button></div>`;
   if(PT.tab==='catalogo')return tabs+`<div class="row between" style="margin-bottom:16px">${tf('pGrid','Buscar SKU, marca, categoría…')}${can('productos','crear')?`<button class="btn btn-gold" onclick="productForm()">${ic('plus')}Nuevo SKU</button>`:''}</div>
   <div class="prod" id="pGrid">${SKUS.map(s=>`<div class="card" onclick="openSku('${s.sku}')" style="${s.active===false?'opacity:.55':''}"><div class="ph"><img src="${esc(s.img)}" alt=""></div><div class="bd"><div class="brandtag" style="color:${s.brand==='Minino'?'var(--minino)':'var(--petmetro)'}">${esc(s.brand)} · ${esc(s.cat)}${s.active===false?' · INACTIVO':''}</div><h3 style="margin:6px 0 4px;font-size:.98rem">${esc(s.name)}</h3><div class="tiny muted">${esc(s.sku)} · EAN ${esc(s.ean)}</div><div class="tiny" style="margin-top:4px;color:var(--navy)">${packTxt(s)}</div>
-  <div class="row between" style="margin-top:12px"><div><div class="tiny muted">Unidad · caja</div><strong class="num" style="color:var(--navy)">${$$(s.price)}</strong> <span class="tiny muted num">· ${$$(s.price*(s.ucj||1))}</span></div><div style="text-align:right"><div class="tiny muted">Costo neto</div><strong class="num">${U.fin?$$(s.cost):fin('$0.000')}</strong></div></div></div></div>`).join('')}</div>`;
+  <div class="row between" style="margin-top:12px"><div><div class="tiny muted">Unidad · caja</div><strong class="num" style="color:var(--navy)">${$$2(s.price)}</strong> <span class="tiny muted num">· ${$$(s.price*(s.ucj||1))}</span></div><div style="text-align:right"><div class="tiny muted">Costo neto</div><strong class="num">${U.fin?$$2(s.cost):fin('$0.000')}</strong></div></div></div></div>`).join('')}</div>`;
   if(!PT.cli||!CLIENTS.find(c=>c.id===PT.cli))PT.cli=CLIENTS[0]?.id;
   const c=C(PT.cli),esp=c.priceMode==='especial';
   const hist=DB.clientPrices.filter(p=>p.cli===c.id);
@@ -458,8 +459,8 @@ AFTER.productos=()=>{
 };
 function productForm(sku){const s=sku?S(sku):null;
   const f=[{k:'sku',l:'SKU',req:1,dis:!!s,ph:'PM-XXX-000'},{k:'name',l:'Descripción',req:1},{k:'brand',l:'Marca',req:1},{k:'cat',l:'Categoría',req:1},{k:'ean',l:'EAN (unidad)'},{k:'dun',l:'DUN (caja)'},{k:'grams',l:'Gramaje'},{k:'pack',l:'Empaque',t:'select',opts:[['caja','Unidades directo en la caja'],['display','Unidades en displays dentro de la caja']]},{k:'upd',l:'Unidades por display',t:'int',help:'El display no necesita DUN'},{k:'dpb',l:'Displays por caja',t:'int'},{k:'ucj',l:'Unidades por caja (unidad de venta)',t:'int',req:1},{k:'cjp',l:'Cajas por pallet',t:'int'}];
-  if(can('precios','editar')||!s)f.push({k:'price',l:'Precio unitario neto (tarifa regular)',t:'int',req:1},{k:'box_price',l:'Precio caja (automático)',dis:1,help:'Precio unitario × unidades por caja'});
-  if(can('costos','editar'))f.push({k:'cost',l:'Costo neto',t:'int',req:1});
+  if(can('precios','editar')||!s)f.push({k:'price',l:'Precio unitario neto (tarifa regular)',t:'num',req:1,help:'Acepta decimales, ej. 1.027,35'},{k:'box_price',l:'Precio caja (automático)',dis:1,help:'Precio unitario × unidades por caja'});
+  if(can('costos','editar'))f.push({k:'cost',l:'Costo neto unitario',t:'num',req:1,help:'Acepta decimales, ej. 712,48'});
   f.push({k:'lead_days',l:'Lead time (días)',t:'int'},{k:'moq',l:'MOQ',t:'int'},{k:'mult',l:'Múltiplo',t:'int'},{k:'ss',l:'Stock de seguridad',t:'int'},{k:'supplier',l:'Proveedor',t:'select',opts:[['','—'],...DB.suppliers.map(x=>[x.name,x.name]),...(s&&s.prov&&!DB.suppliers.some(x=>x.name===s.prov)?[[s.prov,s.prov]]:[])],help:'¿No aparece? Créalo en Proveedores'},{k:'img',l:'Imagen del producto',t:'image',full:1},{k:'active',l:'Estado',t:'bool',cb:'Activo (visible en OC y forecast)',def:true});
   formModal({eyebrow:'Productos',title:s?'Editar SKU':'Nuevo SKU',values:s?{...s,grams:s.g,lead_days:s.lead,supplier:s.prov,pack:s.upd&&s.dpb?'display':'caja'}:{active:true,ucj:1,cjp:1,lead_days:60,moq:0,mult:1,ss:0,pack:'caja'},fields:f,
     onRender:()=>{const sync=()=>{const disp=el('f_pack').value==='display';['upd','dpb'].forEach(k=>el('fw_'+k).style.display=disp?'':'none');const u=el('f_ucj');
@@ -474,7 +475,7 @@ function openSku(k){const s=S(k);
   <div class="row" style="justify-content:flex-end">${can('productos','editar')?btnEdit(`productForm('${s.sku}')`):''}${can('productos','eliminar')?btnDel(`delEnt('product','${s.sku}','el SKU ${s.sku}')`):''}</div>
   <div class="card" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><img src="${esc(s.img)}" style="width:140px;border-radius:12px"><div class="grid g2" style="flex:1;gap:12px;min-width:240px">${kv('EAN',esc(s.ean))}${kv('DUN',esc(s.dun))}${kv('Gramaje',esc(s.g))}${kv('Empaque',packTxt(s))}${kv('Cajas/pallet',s.cjp)}${kv('Proveedor',esc(s.prov))}</div></div>
   <div class="card"><h3>Precio vigente por cliente</h3><div class="sub">Tarifa regular ${$$(s.price)} · los clientes con lista diferenciada pueden tener precio propio</div><div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Cliente</th><th>Lista</th><th class="r">Precio unidad</th><th class="r">Precio caja</th><th>Vigencia</th>${U.fin?'<th class="r">Margen</th>':''}</tr></thead><tbody>
-  ${CLIENTS.map(c=>{const pi=priceInfo(c.id,s.sku);return `<tr><td>${esc(c.com)}</td><td>${pill(pi.src==='especial'?'Diferenciada':'Regular',pi.src==='especial'?'p-gold':'p-mute')}</td><td class="r num">${$$(pi.price)}</td><td class="r num">${$$(pi.price*(s.ucj||1))}</td><td class="small">${pi.from||'—'}</td>${U.fin?`<td class="r num">${pct((pi.price-s.cost)/pi.price*100)}</td>`:''}</tr>`}).join('')}</tbody></table></div></div>
+  ${CLIENTS.map(c=>{const pi=priceInfo(c.id,s.sku);return `<tr><td>${esc(c.com)}</td><td>${pill(pi.src==='especial'?'Diferenciada':'Regular',pi.src==='especial'?'p-gold':'p-mute')}</td><td class="r num">${$$2(pi.price)}</td><td class="r num">${$$(pi.price*(s.ucj||1))}</td><td class="small">${pi.from||'—'}</td>${U.fin?`<td class="r num">${pct((pi.price-s.cost)/pi.price*100)}</td>`:''}</tr>`}).join('')}</tbody></table></div></div>
   <div class="card"><h3>Parámetros de abastecimiento</h3><div class="grid g2" style="margin-top:12px;gap:12px">${kv('Lead time',s.lead+' días')}${kv('MOQ',N(s.moq)+' un')}${kv('Múltiplo',N(s.mult)+' un')}${kv('Stock de seguridad',N(s.ss)+' un')}</div></div>`)}
 
 /* =========================================================
@@ -882,7 +883,7 @@ function resultsView(){
   <div class="card"><div class="card-h"><h3>Cuentas por pagar</h3></div><div class="tbl-wrap"><table><thead><tr><th>Proveedor</th><th>Categoría</th><th>Emisión</th><th class="r">Total</th></tr></thead><tbody>
    ${ap.map(p=>`<tr><td>${esc(p.supplier)}</td><td class="small">${esc(p.category)}</td><td class="num">${p.f}</td><td class="r num">${$$(p.total)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">Sin cuentas por pagar</td></tr>'}</tbody></table></div></div>
   <div class="card"><h3>Margen de lista por SKU</h3><div class="sub">Tarifa regular vs costo neto</div><div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>SKU</th><th class="r">Tarifa</th><th class="r">Costo</th><th class="r">Margen</th></tr></thead><tbody>
-   ${SKUS.map(s=>`<tr><td>${esc(s.name)}</td><td class="r num">${$$(s.price)}</td><td class="r num">${$$(s.cost)}</td><td class="r num"><b>${pct((s.price-s.cost)/s.price*100)}</b></td></tr>`).join('')}</tbody></table></div></div>
+   ${SKUS.map(s=>`<tr><td>${esc(s.name)}</td><td class="r num">${$$2(s.price)}</td><td class="r num">${$$2(s.cost)}</td><td class="r num"><b>${pct((s.price-s.cost)/s.price*100)}</b></td></tr>`).join('')}</tbody></table></div></div>
  </div>`;
 }
 function ivaCalc(k){
@@ -995,14 +996,15 @@ const PV={tab:'prov'};
 const SO_ST=['borrador','enviada','confirmada','en tránsito','recibida','cancelada'];
 const SO_PILL={borrador:'p-mute',enviada:'p-info',confirmada:'p-gold','en tránsito':'p-warn',recibida:'p-ok',cancelada:'p-bad'};
 const SP=id=>(DB.suppliers||[]).find(x=>x.id===id)||{name:'—'};
+const soTot=o=>{const net=o.lines.reduce((a,l)=>a+l.qty*l.cost,0),ship=Number(o.shipping)||0,iva=o.vat===false?0:Math.round((net+ship)*19)/100;return {net,ship,iva,total:net+ship+iva}};
 const money=(v,c)=>c==='CLP'?$$(v):`${c} ${Number(v).toLocaleString('es-CL',{maximumFractionDigits:2})}`;
 VIEWS.proveedores=()=>{
  const sups=DB.suppliers||[],sos=DB.sorders||[];
  const tabs=`<div class="tabs" id="pvtabs"><button data-t="prov" class="${PV.tab==='prov'?'on':''}">Proveedores<span class="c">${sups.length}</span></button><button data-t="oc" class="${PV.tab==='oc'?'on':''}">OC a proveedor<span class="c">${sos.length}</span></button></div>`;
  if(PV.tab==='oc')return tabs+`<div class="row between" style="margin-bottom:16px"><div class="row">${tf('tSO','N° OC, proveedor, SKU…')}${csvBtn('tSO','OC_proveedor')}</div>${can('proveedores','crear')?`<button class="btn btn-gold" onclick="soForm()">${ic('plus')}Nueva OC a proveedor</button>`:''}</div>
   <div class="alert a-info" style="margin-bottom:16px">${ic('info')}<div>Las OC en estado <b>enviada, confirmada o en tránsito</b> con ETA se suman a la proyección de Abastecimiento. El stock real se actualiza con la carga de ROVAL.</div></div>
-  <div class="card"><div class="tbl-wrap"><table id="tSO"><thead><tr><th>N°</th><th>Proveedor</th><th>Emisión</th><th>ETA</th><th>Productos</th><th class="r">Unidades</th><th class="r">Total</th><th>Estado</th></tr></thead><tbody>
-  ${sos.map(o=>`<tr class="click" onclick="soForm(${o.id})"><td><strong>${esc(o.number)}</strong></td><td>${esc(SP(o.supplier_id).name)}</td><td class="num">${o.f}</td><td class="num">${o.eta||'—'}</td><td class="small">${o.lines.map(l=>esc(l.sku)).join(', ')}</td><td class="r num">${N(o.lines.reduce((a,l)=>a+l.qty,0))}</td><td class="r num">${money(o.lines.reduce((a,l)=>a+l.qty*l.cost,0),o.currency)}</td><td>${pill(o.status,SO_PILL[o.status])}</td></tr>`).join('')||`<tr><td colspan="8" class="empty">Aún no hay OC a proveedor.${can('proveedores','crear')?' Crea la primera con "Nueva OC a proveedor" o desde Abastecimiento.':''}</td></tr>`}</tbody></table></div></div>`;
+  <div class="card"><div class="tbl-wrap"><table id="tSO"><thead><tr><th>N°</th><th>Proveedor</th><th>Motivo</th><th>Emisión</th><th>ETA</th><th>Productos</th><th class="r">Unidades</th><th class="r">Neto</th><th class="r">Despacho</th><th class="r">Total c/IVA</th><th>Estado</th></tr></thead><tbody>
+  ${sos.map(o=>`<tr class="click" onclick="soForm(${o.id})"><td><strong>${esc(o.number)}</strong></td><td>${esc(SP(o.supplier_id).name)}</td><td class="small">${esc(o.reason||'—')}</td><td class="num">${o.f}</td><td class="num">${o.eta||'—'}</td><td class="small">${o.lines.map(l=>esc(l.sku)).join(', ')}</td><td class="r num">${N(o.lines.reduce((a,l)=>a+l.qty,0))}</td><td class="r num">${money(soTot(o).net,o.currency)}</td><td class="r num">${o.shipping?money(o.shipping,o.currency):'—'}</td><td class="r num"><strong>${money(soTot(o).total,o.currency)}</strong></td><td>${pill(o.status,SO_PILL[o.status])}</td></tr>`).join('')||`<tr><td colspan="11" class="empty">Aún no hay OC a proveedor.${can('proveedores','crear')?' Crea la primera con "Nueva OC a proveedor" o desde Abastecimiento.':''}</td></tr>`}</tbody></table></div></div>`;
  return tabs+`<div class="row between" style="margin-bottom:16px"><div class="row">${tf('tSup','Nombre, RUT, país…')}${csvBtn('tSup','Proveedores')}</div>${can('proveedores','crear')?`<button class="btn btn-gold" onclick="supplierForm()">${ic('plus')}Nuevo proveedor</button>`:''}</div>
   <div class="card"><div class="tbl-wrap"><table id="tSup"><thead><tr><th>Proveedor</th><th>RUT / Tax ID</th><th>País</th><th>Categoría</th><th>Contacto</th><th>Moneda</th><th class="r">Plazo</th><th class="r">OC</th><th>Estado</th></tr></thead><tbody>
   ${sups.map(x=>`<tr class="click" onclick="supplierForm(${x.id})"><td><strong>${esc(x.name)}</strong></td><td class="num">${esc(x.rut||'—')}</td><td>${esc(x.country||'—')}</td><td class="small">${esc(x.category||'—')}</td><td class="small">${esc(x.contact||'')}${x.mail?`<div class="tiny muted">${esc(x.mail)}</div>`:''}</td><td>${esc(x.currency)}</td><td class="r">${x.term} d</td><td class="r">${sos.filter(o=>o.supplier_id===x.id).length}</td><td>${pill(x.active?'Activo':'Inactivo',x.active?'p-ok':'p-mute')}</td></tr>`).join('')||`<tr><td colspan="9" class="empty">Sin proveedores. Crea el primero con "Nuevo proveedor".</td></tr>`}</tbody></table></div></div>`;
@@ -1022,6 +1024,7 @@ function soForm(id,pre){
    ${o?visaBox('so',o.id,o.number,can('proveedores','editar')):''}
    <div class="card"><div class="grid g3" style="gap:14px">
     ${inp('Proveedor *',`<select class="inp" style="width:100%" id="soSup">${DB.suppliers.filter(x=>x.active||x.id===o?.supplier_id).map(x=>`<option value="${x.id}" ${x.id===(o?o.supplier_id:preSup)?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`,1)}
+    ${inp('Motivo',`<input class="inp" style="width:100%" id="soReason" list="soReasons" maxlength="200" placeholder="Ej: Muestras cliente" value="${esc(o?o.reason||'':pre&&pre.reason?pre.reason:'')}"><datalist id="soReasons"><option value="Muestras cliente"><option value="Reposición de stock">${OCS.filter(x=>openSt.includes(x.st)).slice(0,15).map(x=>`<option value="Abastecimiento OC ${esc(C(x.cli).com)} ${esc(x.n)}">`).join('')}</datalist>`,1)}
     ${inp('Estado',`<select class="inp" style="width:100%" id="soSt">${SO_ST.map(x=>`<option ${x===(o?o.status:'borrador')?'selected':''}>${x}</option>`).join('')}</select>`,1)}
     ${inp('Moneda',`<select class="inp" style="width:100%" id="soCur">${['CLP','USD','EUR','BRL','ARS','CNY'].map(c=>`<option ${c===(o?o.currency:'CLP')?'selected':''}>${c}</option>`).join('')}</select>`,1)}
     ${inp('Fecha emisión',`<input type="date" class="inp" style="width:100%" id="soIss" value="${o?toIso(o.f):isoToday()}">`,1)}
@@ -1029,17 +1032,22 @@ function soForm(id,pre){
     ${inp('Notas',o?o.notes||'':'','','id="soNotes"')}</div></div>
    <div class="card"><div class="card-h"><h3>Productos</h3><button class="btn btn-line btn-sm" id="soAdd">${ic('plus')}Agregar línea</button></div>
     <div class="tbl-wrap"><table class="lines-ed"><thead><tr><th style="min-width:220px">SKU</th><th class="r" style="width:130px">Cantidad</th><th class="r" style="width:150px">Costo unitario</th><th class="r">Subtotal</th><th></th></tr></thead><tbody id="soLines"></tbody>
-    <tfoot><tr><td><strong>Total</strong></td><td class="r num" id="soU"></td><td></td><td class="r num" id="soT"></td><td></td></tr></tfoot></table></div></div>
+    <tfoot><tr><td><strong>Neto productos</strong></td><td class="r num" id="soU"></td><td></td><td class="r num" id="soT"></td><td></td></tr>
+    <tr><td colspan="3" class="r"><strong>Despacho</strong> <span class="tiny muted">(se registra aparte de los productos)</span></td><td><input class="inp r" id="soShip" inputmode="decimal" placeholder="0" value="${o&&o.shipping?String(o.shipping).replace('.',','):''}" style="width:100%"></td><td></td></tr>
+    <tr><td colspan="3" class="r"><strong>Neto total</strong></td><td class="r num" id="soNet"></td><td></td></tr>
+    <tr><td colspan="3" class="r"><label class="row" style="justify-content:flex-end;gap:8px"><input type="checkbox" id="soVat" ${o&&o.vat===false?'':'checked'} style="width:16px;height:16px;accent-color:var(--gold)"><strong>IVA 19%</strong></label></td><td class="r num" id="soIva"></td><td></td></tr>
+    <tr class="tot"><td colspan="3" class="r"><strong>Total</strong></td><td class="r num" id="soTot"></td><td></td></tr></tfoot></table></div></div>
    <div class="row between"><div class="row">${o&&can('proveedores','eliminar')?btnDel(`deleteSO(${o.id})`):''}${o?`<button class="btn btn-line" onclick="docModal('so',${o.id})">Documento / enviar</button>`:''}</div><div class="row"><button class="btn btn-line" onclick="closeAll()">Cerrar</button>${ro?'':`<button class="btn btn-gold" id="soSave">${ic('check')}Guardar</button>`}</div></div></div>`);
   const cur=()=>el('soCur').value;
-  const calc=()=>{let u=0,t=0;el('soLines').querySelectorAll('tr').forEach(tr=>{const q=+tr.querySelector('.sq').value.replace(/\D/g,'')||0,c=Number(String(tr.querySelector('.sc').value).replace(/\./g,'').replace(',','.'))||0;tr.querySelector('.ss').textContent=money(q*c,cur());u+=q;t+=q*c});el('soU').textContent=N(u);el('soT').textContent=money(t,cur())};
+  const calc=()=>{let u=0,t=0;el('soLines').querySelectorAll('tr').forEach(tr=>{const q=+tr.querySelector('.sq').value.replace(/\D/g,'')||0,c=numIn(tr.querySelector('.sc').value);tr.querySelector('.ss').textContent=money(q*c,cur());u+=q;t+=q*c});el('soU').textContent=N(u)+' un';el('soT').textContent=money(t,cur());
+    const sh=numIn(el('soShip').value),net=t+sh,iva=el('soVat').checked?Math.round(net*19)/100:0;el('soNet').textContent=money(net,cur());el('soIva').textContent=money(iva,cur());el('soTot').innerHTML=`<strong>${money(net+iva,cur())}</strong>`};
   const add=(sku=SKUS.find(x=>x.active!==false)?.sku,q='',c='')=>{const tr=document.createElement('tr');tr.innerHTML=`<td><select class="inp sk">${SKUS.filter(x=>x.active!==false||x.sku===sku).map(x=>`<option value="${x.sku}" ${x.sku===sku?'selected':''}>${esc(x.sku)} · ${esc(x.name)}</option>`).join('')}</select></td><td><input class="inp sq r" inputmode="numeric" value="${q}"></td><td><input class="inp sc r" inputmode="decimal" value="${c}"></td><td class="r num ss"></td><td><button class="btn btn-line btn-sm sx" title="Quitar">×</button></td>`;
     el('soLines').appendChild(tr);tr.querySelectorAll('input').forEach(i=>i.oninput=calc);tr.querySelector('.sx').onclick=()=>{tr.remove();calc()};
-    tr.querySelector('.sk').onchange=e=>{if(cur()==='CLP'&&U.fin)tr.querySelector('.sc').value=S(e.target.value).cost||'';calc()};calc()};
-  el('soAdd').onclick=()=>add();el('soCur').onchange=calc;
-  if(o)o.lines.forEach(l=>add(l.sku,l.qty,String(l.cost).replace('.',',')));else if(pre)add(pre.sku,pre.qty,U.fin?S(pre.sku).cost||'':'');else add();
-  const b=el('soSave');if(b)b.onclick=async()=>{const lines=[...el('soLines').querySelectorAll('tr')].map(tr=>({sku:tr.querySelector('.sk').value,qty:tr.querySelector('.sq').value,unit_cost:tr.querySelector('.sc').value||0}));
-    b.disabled=true;b.textContent='Guardando…';const r=await act('saveSO',{id:o?o.id:null,supplier_id:el('soSup').value,status:el('soSt').value,currency:cur(),issued:el('soIss').value,eta:el('soEta').value,notes:el('soNotes').value,lines},o?'OC a proveedor actualizada':'OC a proveedor creada');
+    tr.querySelector('.sk').onchange=e=>{if(cur()==='CLP'&&U.fin)tr.querySelector('.sc').value=String(S(e.target.value).cost||'').replace('.',',');calc()};calc()};
+  el('soAdd').onclick=()=>add();el('soCur').onchange=calc;el('soShip').oninput=calc;el('soVat').onchange=calc;
+  if(o)o.lines.forEach(l=>add(l.sku,l.qty,String(l.cost).replace('.',',')));else if(pre)add(pre.sku,pre.qty,U.fin?String(S(pre.sku).cost||'').replace('.',','):'');else add();
+  const b=el('soSave');if(b)b.onclick=async()=>{const lines=[...el('soLines').querySelectorAll('tr')].map(tr=>({sku:tr.querySelector('.sk').value,qty:tr.querySelector('.sq').value,unit_cost:numIn(tr.querySelector('.sc').value)}));
+    b.disabled=true;b.textContent='Guardando…';const r=await act('saveSO',{id:o?o.id:null,supplier_id:el('soSup').value,status:el('soSt').value,currency:cur(),issued:el('soIss').value,eta:el('soEta').value,notes:el('soNotes').value,reason:el('soReason').value,shipping:numIn(el('soShip').value),vat:el('soVat').checked,lines},o?'OC a proveedor actualizada':'OC a proveedor creada');
     if(r){closeAll();if(r.held)setTimeout(()=>toast('Guardada como borrador: requiere visación antes de enviarse',true),300);else if(r.visa==='pendiente')setTimeout(()=>toast('Guardada · visación solicitada'),300);if(!o)PV.tab='oc'}else{b.disabled=false;b.innerHTML=ic('check')+'Guardar'}};
 }
 async function deleteSO(id){const o=(DB.sorders||[]).find(x=>x.id===id);if(!o||!await confirmDel('la '+o.number))return;const r=await act('deleteSO',{id},'OC a proveedor eliminada');if(r)closeAll()}
@@ -1152,7 +1160,7 @@ async function docModal(type,id){
       ${log.length?`<h3 style="margin-top:16px">Envíos</h3><div class="list">${log.map(m=>`<div><div style="flex:1"><strong class="small">${esc(m.to_addr)}</strong><div class="tiny muted">${m.at} · ${esc(USERS[m.sent_by]?.name||m.sent_by||'')}${m.error?' · '+esc(m.error):''}</div></div>${pill(m.status,m.status==='enviado'?'p-ok':'p-bad')}</div>`).join('')}</div>`:''}</div>
     </div></div></div>`);
   el('docFrame').srcdoc=r.html;
-  el('dPrint').onclick=()=>{const f=el('docFrame');f.contentWindow.focus();f.contentWindow.print()};
+  el('dPrint').onclick=()=>{const f=el('docFrame');const t=document.title;if(r.filename)document.title=r.filename;f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>{document.title=t},1500)};
   el('dSend').onclick=async()=>{const b=el('dSend');b.disabled=true;b.textContent='Enviando…';
     const x=await act('sendDoc',{docType:type,docId:id,to:el('dTo').value,cc:el('dCc').value,subject:el('dSub').value,message:el('dMsg').value},'Documento enviado por correo');
     if(x)closeAll();else{b.disabled=false;b.innerHTML=ic('up')+'Enviar'}};

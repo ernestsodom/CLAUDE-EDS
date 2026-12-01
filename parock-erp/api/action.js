@@ -55,7 +55,7 @@ const ENT = {
       currency: { t: 'enum', opts: ['CLP', 'USD', 'EUR', 'BRL', 'ARS', 'CNY'], l: 'Moneda' }, active: { t: 'bool', l: 'Activo' }, notes: { t: 'text', l: 'Notas' } } },
   product: { table: 'products', pk: 'sku', pkInput: true, mod: 'productos', label: 'SKU',
     fields: { name: { t: 'text', req: 1 }, brand: { t: 'text', req: 1 }, cat: { t: 'text', req: 1 }, ean: { t: 'text' }, dun: { t: 'text' }, grams: { t: 'text' },
-      ucj: { t: 'int' }, upd: { t: 'int' }, dpb: { t: 'int' }, cjp: { t: 'int' }, cost: { t: 'int', req: 1, perm: ['costos', 'editar'] }, price: { t: 'int', req: 1, perm: ['precios', 'editar'] },
+      ucj: { t: 'int' }, upd: { t: 'int' }, dpb: { t: 'int' }, cjp: { t: 'int' }, cost: { t: 'num', req: 1, perm: ['costos', 'editar'] }, price: { t: 'num', req: 1, perm: ['precios', 'editar'] },
       img: { t: 'text' }, lead_days: { t: 'int' }, moq: { t: 'int' }, mult: { t: 'int' }, ss: { t: 'int' }, supplier: { t: 'text' }, active: { t: 'bool' } },
     compute: v => { if (v.upd && v.dpb) v.ucj = v.upd * v.dpb; else if ('upd' in v || 'dpb' in v) { v.upd = null; v.dpb = null; } if (v.ucj != null && v.ucj < 1) fail(400, 'Las unidades por caja deben ser al menos 1'); },
     after: async (id, isNew) => { if (isNew) await sql`insert into stock(sku, assigned, reserved) values (${id}, 0, 0) on conflict do nothing`; },
@@ -90,6 +90,7 @@ function parseField(f, v, name) {
   if (empty) { if (f.req) fail(400, `Falta: ${f.l || name}`); return f.t === 'list' ? [] : f.t === 'bool' ? false : f.t === 'json' ? {} : null; }
   switch (f.t) {
     case 'int': return int(v, f.l || name, { min: -1e12, max: 1e12 });
+    case 'num': return Math.round(dec(v, f.l || name, 0) * 100) / 100;
     case 'date': return date(v, f.l || name);
     case 'bool': return v === true || v === 'true' || v === 1 || v === '1' || v === 'on';
     case 'list': return (Array.isArray(v) ? v : String(v).split(',')).map(s => String(s).trim()).filter(Boolean).slice(0, 50);
@@ -637,7 +638,7 @@ const ACTIONS = {
     const { type, id } = docRef(u, b, 'ver');
     const d = await buildDoc(type, id, baseUrl(req));
     if (!d) fail(404, 'Documento no encontrado');
-    return { html: d.html, to: d.to || '', subject: d.subject, mailReady: !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM) };
+    return { html: d.html, to: d.to || '', subject: d.subject, filename: d.filename, mailReady: !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM) };
   },
   async sendDoc(u, b, req) {
     const { type, id } = docRef(u, b, 'enviar');
@@ -683,32 +684,34 @@ const ACTIONS = {
     const skus = new Set((await sql`select sku from products`).map(r => r.sku));
     const ls = lines.map((l, i) => {
       if (!skus.has(l.sku)) fail(400, `SKU desconocido en línea ${i + 1}`);
-      const cost = Number(String(l.unit_cost ?? 0).replace(/\./g, '').replace(',', '.'));
+      const cost = typeof l.unit_cost === 'number' ? l.unit_cost : Number(String(l.unit_cost ?? 0).replace(/\./g, '').replace(',', '.'));
       if (!Number.isFinite(cost) || cost < 0) fail(400, `Costo inválido en línea ${i + 1}`);
       return { sku: l.sku, qty: int(l.qty, 'cantidad', { min: 1, max: 1e8 }), cost };
     });
     const issued = date(b.issued || new Date().toISOString().slice(0, 10), 'emisión'), eta = b.eta ? date(b.eta, 'ETA') : null;
     const cur = ['CLP', 'USD', 'EUR', 'BRL', 'ARS', 'CNY'].includes(b.currency) ? b.currency : 'CLP';
+    const shipping = b.shipping == null || String(b.shipping).trim() === '' ? 0 : Math.round(dec(b.shipping, 'valor de despacho', 0) * 100) / 100;
+    const reason = String(b.reason || '').trim().slice(0, 200) || null, vat = b.vat !== false && b.vat !== 'false';
     let id = Number(b.id), number, oldSig = null;
     if (isNew) {
       const [{ n }] = await sql`select coalesce(max(nullif(regexp_replace(number, '\\D', '', 'g'), '')::int), 0) + 1 as n from supplier_orders`;
       number = 'OCP-' + String(n).padStart(4, '0');
-      [{ id }] = await sql`insert into supplier_orders(number, supplier_id, issued, eta, status, currency, notes, created_by)
-        values (${number}, ${supplier}, ${issued}, ${eta}, ${status}, ${cur}, ${String(b.notes || '').slice(0, 500) || null}, ${u.id}) returning id`;
+      [{ id }] = await sql`insert into supplier_orders(number, supplier_id, issued, eta, status, currency, notes, created_by, shipping, reason, vat)
+        values (${number}, ${supplier}, ${issued}, ${eta}, ${status}, ${cur}, ${String(b.notes || '').slice(0, 500) || null}, ${u.id}, ${shipping}, ${reason}, ${vat}) returning id`;
     } else {
       const [r] = await sql`update supplier_orders set supplier_id = ${supplier}, issued = ${issued}, eta = ${eta}, status = ${status}, currency = ${cur},
-        notes = ${String(b.notes || '').slice(0, 500) || null}, updated_at = now() where id = ${id} returning number, (select supplier_id from supplier_orders where id = ${id}) as sid, (select currency from supplier_orders where id = ${id}) as cur`;
+        notes = ${String(b.notes || '').slice(0, 500) || null}, shipping = ${shipping}, reason = ${reason}, vat = ${vat}, updated_at = now() where id = ${id} returning number, (select shipping::float from supplier_orders where id = ${id}) as oship, (select supplier_id from supplier_orders where id = ${id}) as sid, (select currency from supplier_orders where id = ${id}) as cur`;
       if (!r) fail(404, 'OC a proveedor no encontrada');
       number = r.number;
-      oldSig = JSON.stringify((await sql`select sku, qty, unit_cost::float c from supplier_order_lines where order_id = ${id} order by line`).map(l => [l.sku, l.qty, l.c])) + '|' + r.sid + '|' + r.cur;
+      oldSig = JSON.stringify((await sql`select sku, qty, unit_cost::float c from supplier_order_lines where order_id = ${id} order by line`).map(l => [l.sku, l.qty, l.c])) + '|' + r.sid + '|' + r.cur + '|' + Number(r.oship);
       await sql`delete from supplier_order_lines where order_id = ${id}`;
     }
     await sql.transaction(ls.map((l, i) => sql`insert into supplier_order_lines(order_id, line, sku, qty, unit_cost) values (${id}, ${i + 1}, ${l.sku}, ${l.qty}, ${l.cost})`));
-    await audit(u, `OC proveedor ${number}`, `${isNew ? 'Creada' : 'Editada'} · ${ls.length} líneas · estado ${status}`);
+    await audit(u, `OC proveedor ${number}`, `${isNew ? 'Creada' : 'Editada'} · ${ls.length} líneas · estado ${status}${shipping ? ' · despacho ' + shipping : ''}${reason ? ' · motivo: ' + reason : ''}`);
     let visa = null;
     if ((await visaRules()).so?.active) {
       const curV = await visaState('so', id);
-      const newSig = JSON.stringify(ls.map(l => [l.sku, l.qty, l.cost])) + '|' + supplier + '|' + cur;
+      const newSig = JSON.stringify(ls.map(l => [l.sku, l.qty, l.cost])) + '|' + supplier + '|' + cur + '|' + shipping;
       if (isNew || !curV || oldSig !== newSig) visa = await requestVisa(u, 'so', id, `OC proveedor ${number}`);
       else visa = curV.status;
       if (!['borrador', 'cancelada'].includes(status) && visa !== 'visada') {
