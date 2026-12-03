@@ -220,7 +220,11 @@ function stateFor(s, role, voterId) {
   if (role === 'host' && s.phase === 'lobby') base.names = Object.values(g.players).map(p => p.name);
   if (s.phase === 'results' || s.phase === 'final') {
     // Al final, cada teléfono recibe el ranking completo; nunca se envían los ids (son la cookie de cada teléfono).
-    const n = s.phase === 'final' ? (role === 'player' ? 1e6 : 10) : 5;
+    // Ranking parcial (top 10) en el celular tras la 3ª y la penúltima pregunta.
+    const last = g.questions.length - 1;
+    const checkpoint = s.phase === 'results' && role === 'player' && s.qIndex < last && (s.qIndex === 2 || s.qIndex === last - 1);
+    if (checkpoint) base.checkpoint = true;
+    const n = s.phase === 'final' ? (role === 'player' ? 1e6 : 10) : checkpoint ? 10 : 5;
     base.leaderboard = leaderboard(g, n).map(p => ({ name: p.name, score: p.score, streak: p.streak, ...(p.id === voterId ? { me: true } : {}) }));
   }
   if (role === 'player' && voterId) {

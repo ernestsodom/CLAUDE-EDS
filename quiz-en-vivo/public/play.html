@@ -48,6 +48,10 @@
   .rank .pos { width: 2.2rem; text-align: center; flex: none; font-size: 1.1rem; }
   .rank .nm { flex: 1; overflow-wrap: anywhere; }
   .rank .sc { flex: none; font-variant-numeric: tabular-nums; }
+  .partial { margin-top: 1.2rem; text-align: left; }
+  .partial h2 { text-align: center; }
+  .rank li.gap { background: none; justify-content: center; padding: .1rem; color: var(--muted); }
+  body.good .rank li:not(.me), body.bad .rank li:not(.me) { background: rgba(0,0,0,.18); }
   .chip { display: inline-block; background: rgba(255,255,255,.18); padding: .4em .9em; border-radius: 999px; font-weight: 700; margin: .2rem; }
 </style>
 </head>
@@ -122,8 +126,7 @@ function render() {
       <h1>${r ? `¡Quedaste en el lugar ${r}!` : '¡Fin del juego!'}</h1>
       <div class="pts">${st.me?.score || 0} pts</div></div>
       <h2>Ranking final · ${lb.length} participante${lb.length === 1 ? '' : 's'}</h2>
-      <ol class="rank">${lb.map((p, i) => `<li class="${p.me ? 'me' : ''}${i < 3 ? ' top' : ''}">
-        <span class="pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(p.name)}${p.me ? ' <small>(tú)</small>' : ''}</span><span class="sc">${p.score}</span></li>`).join('')}</ol>
+      ${rankList(lb)}
       <p class="muted" style="text-align:center">¡Gracias por jugar! 🏕️</p></div>`;
     const mine = $('.rank .me'); if (mine && r > 6) setTimeout(() => mine.scrollIntoView({ behavior: 'smooth', block: 'center' }), 1500);
     if (r && r <= 3) confetti(5000);
@@ -173,12 +176,20 @@ function vote(i) {
   });
 }
 
+function partialRanking() {
+  if (!st.checkpoint || !st.leaderboard) return '';
+  const lb = st.leaderboard;
+  const outside = st.me && !lb.some(p => p.me) ? { name: st.me.name, score: st.me.score, rank: st.me.rank, me: true } : null;
+  return `<div class="final partial"><h2>📊 Ranking parcial · Top ${lb.length}</h2>${rankList(lb, outside)}
+    <p class="muted" style="text-align:center;font-size:.9rem">Quedan ${st.total - st.qIndex - 1} pregunta${st.total - st.qIndex - 1 === 1 ? '' : 's'}</p></div>`;
+}
+
 function resultView() {
   const a = st.myAnswer;
   const correctTxt = st.question.options.filter(o => o.correct).map(o => o.text).join(' / ');
   if (!a) {
     $('#view').innerHTML = `<div class="full"><div><div class="emoji">⏰</div><h1>¡Se acabó el tiempo!</h1>
-      <p>La respuesta era: <b>${esc(correctTxt)}</b></p>${rankChip()}</div></div>`;
+      <p>La respuesta era: <b>${esc(correctTxt)}</b></p>${rankChip()}${partialRanking()}</div></div>`;
     return;
   }
   document.body.className = a.correct ? 'good' : 'bad';
@@ -187,8 +198,13 @@ function resultView() {
     <h1>${a.correct ? '¡Correcto!' : 'Incorrecto'}</h1>
     <div class="pts">+${a.points || 0}</div>
     ${a.correct ? '' : `<p>La respuesta era: <b>${esc(correctTxt)}</b></p>`}
-    ${rankChip()}</div></div>`;
+    ${rankChip()}${partialRanking()}</div></div>`;
   if (a.correct) { Sfx.good(); confetti(2000); } else { Sfx.bad(); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
+}
+function rankList(lb, extraMe) {
+  const row = (p, pos, cls = '') => `<li class="${p.me ? 'me' : ''}${pos <= 3 ? ' top' : ''}${cls}">
+    <span class="pos">${['🥇', '🥈', '🥉'][pos - 1] || pos}</span><span class="nm">${esc(p.name)}${p.me ? ' <small>(tú)</small>' : ''}</span><span class="sc">${p.score}</span></li>`;
+  return `<ol class="rank">${lb.map((p, i) => row(p, i + 1)).join('')}${extraMe ? `<li class="gap">⋯</li>${row(extraMe, extraMe.rank)}` : ''}</ol>`;
 }
 const rankChip = () => st.me?.rank ? `<div class="chip">Vas en el lugar ${st.me.rank} de ${st.players}</div>` : '';
 
