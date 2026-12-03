@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1b1035">
+<title>Quiz en Vivo · Jugar</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { min-height: 100dvh; display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1rem; background: rgba(0,0,0,.25); font-weight: 800; }
+  .topbar .score { background: #fff; color: #1b1035; border-radius: 999px; padding: .2em .8em; }
+  #view { flex: 1; display: flex; flex-direction: column; padding: 1rem; }
+  .full { flex: 1; display: grid; place-items: center; text-align: center; }
+  .full h1 { font-size: 2rem; margin: .4rem 0; }
+  .emoji { font-size: 4.5rem; animation: bounceIn .6s ease; }
+  form.join { width: min(360px, 100%); display: grid; gap: .8rem; }
+  form.join input { font-size: 1.3rem; text-align: center; font-weight: 800; padding: .8em; }
+  form.join button { font-size: 1.3rem; padding: .8em; }
+  .qtxt { font-weight: 800; font-size: 1.25rem; text-align: center; margin: .2rem 0 .8rem; }
+  .qimg { text-align: center; } .qimg img { max-height: 22vh; max-width: 100%; border-radius: 12px; }
+  .pick { flex: 1; display: grid; gap: .7rem; grid-template-columns: 1fr 1fr; margin-top: .8rem; }
+  .pick .answer { flex-direction: column; justify-content: center; text-align: center; border: 0; cursor: pointer; padding: .8rem; min-height: 120px; }
+  .pick .answer .ico { font-size: 2.4rem; } .pick .answer .txt { font-size: 1.05rem; }
+  .pick .answer img { width: 72px; height: 72px; }
+  .pick.many { grid-template-columns: 1fr 1fr; } .pick .answer:active { transform: scale(.95); }
+  .timebar { height: 8px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
+  .timebar div { height: 100%; background: #ffb23d; width: 100%; }
+  body.good { background: linear-gradient(160deg, #1e9e57, #0f6b3a); }
+  body.bad { background: linear-gradient(160deg, #d63a3a, #8a1d1d); }
+  .pts { font-size: 2.4rem; font-weight: 900; background: rgba(0,0,0,.2); border-radius: 14px; padding: .2em .8em; display: inline-block; margin: .6rem 0; animation: bounceIn .6s ease .2s backwards; }
+  .chip { display: inline-block; background: rgba(255,255,255,.18); padding: .4em .9em; border-radius: 999px; font-weight: 700; margin: .2rem; }
+</style>
+</head>
+<body>
+<div class="topbar"><span class="brand" style="font-size:1.1rem">Quiz <span>en Vivo</span> 🏕️</span><span id="me"></span></div>
+<main id="view"></main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/common.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+let pin = params.get('pin') || localStorage.getItem('qv_pin') || '';
+let name = localStorage.getItem('qv_name') || '';
+let joined = false, st = null, offset = 0, tickTimer = null, lastKey = '', sending = false;
+const socket = io();
+
+function joinView(err) {
+  document.body.className = '';
+  $('#view').innerHTML = `
+    <div class="full"><form class="join" id="jf">
+      <div class="emoji">🏕️</div>
+      <h1>¡A jugar!</h1>
+      <input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN del juego" value="${esc(pin)}" ${params.get('pin') ? 'class="hidden"' : ''}>
+      <input id="nm" maxlength="24" placeholder="Tu nombre o apodo" value="${esc(name)}" autocomplete="nickname">
+      <button class="btn-primary">¡Entrar!</button>
+      ${err ? `<div class="chip" style="background:#ff4d4f">${esc(err)}</div>` : ''}
+      <div class="muted" style="font-size:.85rem">No necesitas registrarte. Un voto por pregunta por teléfono.</div>
+    </form></div>`;
+  $('#jf').onsubmit = e => {
+    e.preventDefault();
+    pin = $('#pin').value.trim(); name = $('#nm').value.trim();
+    join();
+  };
+}
+
+function join() {
+  Sfx.unlock();
+  socket.emit('player:join', { pin, name }, r => {
+    if (r.error) { joined = false; localStorage.removeItem('qv_pin'); return joinView(r.error); }
+    joined = true; name = r.name;
+    localStorage.setItem('qv_pin', pin); localStorage.setItem('qv_name', name);
+  });
+}
+
+socket.on('connect', () => { if (joined || (pin && name && localStorage.getItem('qv_pin') === pin)) join(); });
+socket.on('state', s => { offset = s.serverNow - Date.now(); st = s; if (joined) render(); });
+
+function header() {
+  $('#me').innerHTML = st.me ? `${esc(st.me.name)} <span class="score">${st.me.score}</span>` : '';
+}
+
+function render() {
+  header();
+  const key = st.phase + ':' + st.qIndex + ':' + (st.myAnswer ? 'a' : '');
+  const changed = key !== lastKey; lastKey = key;
+  clearInterval(tickTimer);
+  document.body.className = '';
+  if (st.phase === 'lobby') {
+    $('#view').innerHTML = `<div class="full"><div><div class="emoji">✅</div><h1>¡Estás dentro!</h1>
+      <p>¿Ves tu nombre en la pantalla?</p><div class="chip">${esc(st.me?.name || name)}</div>
+      <p class="muted">${st.players} jugador${st.players === 1 ? '' : 'es'} conectado${st.players === 1 ? '' : 's'}</p></div></div>`;
+  } else if (st.phase === 'question') {
+    question(changed);
+  } else if (st.phase === 'results') {
+    if (changed) resultView();
+  } else if (st.phase === 'final') {
+    const r = st.me?.rank || 0;
+    $('#view').innerHTML = `<div class="full"><div>
+      <div class="emoji">${r === 1 ? '🏆' : r === 2 ? '🥈' : r === 3 ? '🥉' : '🎉'}</div>
+      <h1>${r ? `¡Quedaste en el lugar ${r}!` : '¡Fin del juego!'}</h1>
+      <div class="pts">${st.me?.score || 0} pts</div><p>¡Gracias por jugar!</p></div></div>`;
+    if (changed && r && r <= 3) confetti(5000);
+  }
+}
+
+function question(changed) {
+  const q = st.question;
+  const startAt = st.deadline - q.time * 1000;
+  const now = () => Date.now() + offset;
+  if (st.myAnswer) {
+    $('#view').innerHTML = `<div class="full"><div>
+      <div class="answer opt-${st.myAnswer.option}" style="display:inline-flex;min-height:0;font-size:1.2rem"><span class="ico">${ICONS[st.myAnswer.option]}</span><span class="txt">${esc(q.options[st.myAnswer.option].text)}</span></div>
+      <h1 style="margin-top:1.2rem">¡Voto registrado! 🗳️</h1><p class="muted">Esperando a los demás…</p></div></div>`;
+    return;
+  }
+  if (changed) {
+    $('#view').innerHTML = `
+      <div id="prep" class="full"><div><div class="muted">Pregunta ${st.qIndex + 1} de ${st.total}</div><div class="emoji" id="prepN" style="font-size:6rem;font-weight:900">3</div><h1>¡Prepárate!</h1></div></div>
+      <div id="qb" class="hidden" style="flex:1;display:flex;flex-direction:column">
+        <div class="timebar"><div id="tb"></div></div>
+        <div class="qtxt">${esc(q.text)}</div>
+        ${q.image ? `<div class="qimg"><img src="${esc(q.image)}" alt=""></div>` : ''}
+        <div class="pick ${q.options.length > 4 ? 'many' : ''}">${q.options.map((o, i) => answerHTML(o, i).replace('<div class="answer', '<button class="answer').replace(/<\/div>$/, '</button>')).join('')}</div>
+      </div>`;
+    $$('.pick .answer').forEach(b => b.onclick = () => vote(+b.dataset.i));
+  }
+  const tick = () => {
+    const t = now();
+    if (t < startAt) { $('#prepN').textContent = Math.ceil((startAt - t) / 1000); return; }
+    $('#prep').classList.add('hidden'); $('#qb').classList.remove('hidden');
+    $('#tb').style.width = Math.max(0, (st.deadline - t) / (q.time * 10)) + '%';
+  };
+  tick(); tickTimer = setInterval(tick, 100);
+}
+
+function vote(i) {
+  if (sending) return;
+  sending = true;
+  if (navigator.vibrate) navigator.vibrate(40);
+  $$('.pick .answer').forEach(b => b.disabled = true);
+  socket.emit('player:answer', { option: i }, r => {
+    sending = false;
+    if (r.error) { toast(r.error); $$('.pick .answer').forEach(b => b.disabled = false); }
+  });
+}
+
+function resultView() {
+  const a = st.myAnswer;
+  const correctTxt = st.question.options.filter(o => o.correct).map(o => o.text).join(' / ');
+  if (!a) {
+    $('#view').innerHTML = `<div class="full"><div><div class="emoji">⏰</div><h1>¡Se acabó el tiempo!</h1>
+      <p>La respuesta era: <b>${esc(correctTxt)}</b></p>${rankChip()}</div></div>`;
+    return;
+  }
+  document.body.className = a.correct ? 'good' : 'bad';
+  $('#view').innerHTML = `<div class="full"><div>
+    <div class="emoji">${a.correct ? '🎉' : '😅'}</div>
+    <h1>${a.correct ? '¡Correcto!' : 'Incorrecto'}</h1>
+    <div class="pts">+${a.points || 0}</div>
+    ${a.correct ? '' : `<p>La respuesta era: <b>${esc(correctTxt)}</b></p>`}
+    ${rankChip()}</div></div>`;
+  if (a.correct) { Sfx.good(); confetti(2000); } else { Sfx.bad(); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
+}
+const rankChip = () => st.me?.rank ? `<div class="chip">Vas en el lugar ${st.me.rank} de ${st.players}</div>` : '';
+
+if (!(pin && name && localStorage.getItem('qv_pin') === pin)) joinView();
+else $('#view').innerHTML = '<div class="full"><p class="muted">Conectando…</p></div>';
+</script>
+</body>
+</html>
