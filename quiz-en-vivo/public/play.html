@@ -37,6 +37,17 @@
   body.good { background: linear-gradient(160deg, #1e9e57, #0f6b3a); }
   body.bad { background: linear-gradient(160deg, #d63a3a, #8a1d1d); }
   .pts { font-size: 2.4rem; font-weight: 900; background: rgba(0,0,0,.2); border-radius: 14px; padding: .2em .8em; display: inline-block; margin: .6rem 0; animation: bounceIn .6s ease .2s backwards; }
+  .final { width: min(520px, 100%); margin: 0 auto; }
+  .final .mine { text-align: center; }
+  .final .mine h1 { font-size: 1.6rem; }
+  .final h2 { font-size: 1.1rem; margin: 1.2rem 0 .5rem; }
+  .rank { list-style: none; margin: 0; padding: 0; }
+  .rank li { display: flex; align-items: center; gap: .7rem; padding: .7rem .9rem; margin: .35rem 0; border-radius: 12px; background: rgba(255,255,255,.08); font-weight: 700; animation: rise .4s ease backwards; }
+  .rank li.top { background: rgba(255,178,61,.16); }
+  .rank li.me { background: #fff; color: #1b1035; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .rank .pos { width: 2.2rem; text-align: center; flex: none; font-size: 1.1rem; }
+  .rank .nm { flex: 1; overflow-wrap: anywhere; }
+  .rank .sc { flex: none; font-variant-numeric: tabular-nums; }
   .chip { display: inline-block; background: rgba(255,255,255,.18); padding: .4em .9em; border-radius: 999px; font-weight: 700; margin: .2rem; }
 </style>
 </head>
@@ -104,11 +115,18 @@ function render() {
     if (changed) resultView();
   } else if (st.phase === 'final') {
     const r = st.me?.rank || 0;
-    $('#view').innerHTML = `<div class="full"><div>
+    if (!changed) return;
+    const lb = st.leaderboard || [];
+    $('#view').innerHTML = `<div class="final"><div class="mine">
       <div class="emoji">${r === 1 ? '🏆' : r === 2 ? '🥈' : r === 3 ? '🥉' : '🎉'}</div>
       <h1>${r ? `¡Quedaste en el lugar ${r}!` : '¡Fin del juego!'}</h1>
-      <div class="pts">${st.me?.score || 0} pts</div><p>¡Gracias por jugar!</p></div></div>`;
-    if (changed && r && r <= 3) confetti(5000);
+      <div class="pts">${st.me?.score || 0} pts</div></div>
+      <h2>Ranking final · ${lb.length} participante${lb.length === 1 ? '' : 's'}</h2>
+      <ol class="rank">${lb.map((p, i) => `<li class="${p.me ? 'me' : ''}${i < 3 ? ' top' : ''}">
+        <span class="pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(p.name)}${p.me ? ' <small>(tú)</small>' : ''}</span><span class="sc">${p.score}</span></li>`).join('')}</ol>
+      <p class="muted" style="text-align:center">¡Gracias por jugar! 🏕️</p></div>`;
+    const mine = $('.rank .me'); if (mine && r > 6) setTimeout(() => mine.scrollIntoView({ behavior: 'smooth', block: 'center' }), 1500);
+    if (r && r <= 3) confetti(5000);
   }
 }
 

@@ -218,7 +218,11 @@ function stateFor(s, role, voterId) {
     if (reveal) base.counts = countsFor(g, s.qIndex);
   }
   if (role === 'host' && s.phase === 'lobby') base.names = Object.values(g.players).map(p => p.name);
-  if (s.phase === 'results' || s.phase === 'final') base.leaderboard = leaderboard(g, s.phase === 'final' ? 10 : 5);
+  if (s.phase === 'results' || s.phase === 'final') {
+    // Al final, cada teléfono recibe el ranking completo; nunca se envían los ids (son la cookie de cada teléfono).
+    const n = s.phase === 'final' ? (role === 'player' ? 1e6 : 10) : 5;
+    base.leaderboard = leaderboard(g, n).map(p => ({ name: p.name, score: p.score, streak: p.streak, ...(p.id === voterId ? { me: true } : {}) }));
+  }
   if (role === 'player' && voterId) {
     const me = g.players[voterId];
     base.me = me ? { name: me.name, score: me.score, rank: leaderboard(g, 1e6).findIndex(p => p.id === voterId) + 1 } : null;
