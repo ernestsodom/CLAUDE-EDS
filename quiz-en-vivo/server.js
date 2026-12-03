@@ -218,13 +218,11 @@ function stateFor(s, role, voterId) {
     if (reveal) base.counts = countsFor(g, s.qIndex);
   }
   if (role === 'host' && s.phase === 'lobby') base.names = Object.values(g.players).map(p => p.name);
-  if (s.phase === 'results' || s.phase === 'final') {
-    // Al final, cada teléfono recibe el ranking completo; nunca se envían los ids (son la cookie de cada teléfono).
-    // Ranking parcial (top 10) en el celular tras la 3ª y la penúltima pregunta.
-    const last = g.questions.length - 1;
-    const checkpoint = s.phase === 'results' && role === 'player' && s.qIndex < last && (s.qIndex === 2 || s.qIndex === last - 1);
-    if (checkpoint) base.checkpoint = true;
-    const n = s.phase === 'final' ? (role === 'player' ? 1e6 : 10) : checkpoint ? 10 : 5;
+  if (s.phase === 'results' && isCheckpoint(s)) base.checkpoint = true; // lo que sigue es el ranking
+  if (s.phase === 'results' || s.phase === 'ranking' || s.phase === 'final') {
+    // Nunca se envían los ids a los clientes (son la cookie de cada teléfono).
+    // Ranking (top 10) a pantalla completa tras la 3ª y la penúltima pregunta; al final, completo en el celular.
+    const n = s.phase === 'final' ? (role === 'player' ? 1e6 : 10) : s.phase === 'ranking' ? 10 : 5;
     base.leaderboard = leaderboard(g, n).map(p => ({ name: p.name, score: p.score, streak: p.streak, ...(p.id === voterId ? { me: true } : {}) }));
   }
   if (role === 'player' && voterId) {
@@ -241,6 +239,11 @@ function broadcast(s) {
     const so = io.sockets.sockets.get(sock);
     if (so) so.emit('state', stateFor(s, 'player', so.data.voterId));
   }
+}
+// Tras la 3ª y la penúltima pregunta se muestra el ranking a pantalla completa.
+function isCheckpoint(s) {
+  const last = s.game.questions.length - 1;
+  return s.qIndex < last && (s.qIndex === 2 || s.qIndex === last - 1);
 }
 function goQuestion(s, i) {
   clearTimeout(s.timer);
@@ -281,6 +284,7 @@ io.on('connection', socket => {
     const total = s.game.questions.length;
     if (action === 'next') {
       if (s.phase === 'question') return reveal(s);
+      if (s.phase === 'results' && isCheckpoint(s)) { s.phase = 'ranking'; return broadcast(s); }
       if (s.qIndex + 1 < total) return goQuestion(s, s.qIndex + 1);
       s.phase = 'final'; clearTimeout(s.timer); s.game.endedAt = Date.now(); save(); return broadcast(s);
     }

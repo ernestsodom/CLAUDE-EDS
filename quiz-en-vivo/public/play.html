@@ -48,8 +48,8 @@
   .rank .pos { width: 2.2rem; text-align: center; flex: none; font-size: 1.1rem; }
   .rank .nm { flex: 1; overflow-wrap: anywhere; }
   .rank .sc { flex: none; font-variant-numeric: tabular-nums; }
-  .partial { margin-top: 1.2rem; text-align: left; }
-  .partial h2 { text-align: center; }
+  .partial { text-align: left; }
+  .partial .rank li { padding: .85rem 1rem; font-size: 1.1rem; }
   .rank li.gap { background: none; justify-content: center; padding: .1rem; color: var(--muted); }
   body.good .rank li:not(.me), body.bad .rank li:not(.me) { background: rgba(0,0,0,.18); }
   .chip { display: inline-block; background: rgba(255,255,255,.18); padding: .4em .9em; border-radius: 999px; font-weight: 700; margin: .2rem; }
@@ -107,6 +107,7 @@ function render() {
   header();
   const key = st.phase + ':' + st.qIndex + ':' + (st.myAnswer ? 'a' : '');
   const changed = key !== lastKey; lastKey = key;
+  if (changed && st.phase !== 'question') window.scrollTo(0, 0);
   clearInterval(tickTimer);
   document.body.className = '';
   if (st.phase === 'lobby') {
@@ -117,6 +118,8 @@ function render() {
     question(changed);
   } else if (st.phase === 'results') {
     if (changed) resultView();
+  } else if (st.phase === 'ranking') {
+    if (changed) rankingView();
   } else if (st.phase === 'final') {
     const r = st.me?.rank || 0;
     if (!changed) return;
@@ -176,12 +179,16 @@ function vote(i) {
   });
 }
 
-function partialRanking() {
-  if (!st.checkpoint || !st.leaderboard) return '';
-  const lb = st.leaderboard;
+function rankingView() {
+  const lb = st.leaderboard || [];
   const outside = st.me && !lb.some(p => p.me) ? { name: st.me.name, score: st.me.score, rank: st.me.rank, me: true } : null;
-  return `<div class="final partial"><h2>📊 Ranking parcial · Top ${lb.length}</h2>${rankList(lb, outside)}
-    <p class="muted" style="text-align:center;font-size:.9rem">Quedan ${st.total - st.qIndex - 1} pregunta${st.total - st.qIndex - 1 === 1 ? '' : 's'}</p></div>`;
+  const left = st.total - st.qIndex - 1;
+  $('#view').innerHTML = `<div class="final partial">
+    <div class="mine"><div class="emoji">📊</div><h1>Ranking parcial</h1>
+    <p class="muted">Después de la pregunta ${st.qIndex + 1} · quedan ${left} pregunta${left === 1 ? '' : 's'}</p></div>
+    ${rankList(lb, outside)}
+    <p class="muted" style="text-align:center">Mira la pantalla, ya viene la siguiente…</p></div>`;
+  if (st.me?.rank && st.me.rank <= 3) confetti(2500);
 }
 
 function resultView() {
@@ -189,7 +196,7 @@ function resultView() {
   const correctTxt = st.question.options.filter(o => o.correct).map(o => o.text).join(' / ');
   if (!a) {
     $('#view').innerHTML = `<div class="full"><div><div class="emoji">⏰</div><h1>¡Se acabó el tiempo!</h1>
-      <p>La respuesta era: <b>${esc(correctTxt)}</b></p>${rankChip()}${partialRanking()}</div></div>`;
+      <p>La respuesta era: <b>${esc(correctTxt)}</b></p>${rankChip()}</div></div>`;
     return;
   }
   document.body.className = a.correct ? 'good' : 'bad';
@@ -198,7 +205,7 @@ function resultView() {
     <h1>${a.correct ? '¡Correcto!' : 'Incorrecto'}</h1>
     <div class="pts">+${a.points || 0}</div>
     ${a.correct ? '' : `<p>La respuesta era: <b>${esc(correctTxt)}</b></p>`}
-    ${rankChip()}${partialRanking()}</div></div>`;
+    ${rankChip()}</div></div>`;
   if (a.correct) { Sfx.good(); confetti(2000); } else { Sfx.bad(); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
 }
 function rankList(lb, extraMe) {
