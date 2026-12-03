@@ -40,7 +40,14 @@
   .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   .answers .answer { min-height: 96px; animation: rise .45s ease backwards; }
   .answers .answer:nth-child(2) { animation-delay: .08s; } .answers .answer:nth-child(3) { animation-delay: .16s; } .answers .answer:nth-child(4) { animation-delay: .24s; }
+  .answers.imgs { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+  .answers.imgs .answer.pic { height: 40vh; min-height: 220px; }
+  .answers.imgs .answer.pic .txt { font-size: 1.5rem; }
+  .qbody-imgs .qmid { min-height: 0; margin: .6rem 0; }
+  .qbody-imgs .qmid .media img { max-height: 24vh; }
+  .split .answers.imgs .answer.pic { height: 26vh; min-height: 160px; }
   .answers.revealed .answer:not(.ok) { filter: grayscale(.6) brightness(.6); }
+  .answers .answer.pic.ok::after { top: .8rem; }
   .answers .answer.ok::after { content: "✔"; position: absolute; right: 1rem; font-size: 2rem; background: #fff; color: #27ae60; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; animation: bounceIn .5s ease; }
   .ready { flex: 1; display: grid; place-items: center; text-align: center; }
   .ready .big { font-size: clamp(5rem, 16vw, 12rem); font-weight: 900; animation: bounceIn .6s ease; }
@@ -157,17 +164,18 @@ function question(changed) {
   const q = st.question;
   const startAt = st.deadline - q.time * 1000;
   const now = () => Date.now() + offset;
+  const im = hasOptImages(q);
   if (changed) {
     $('#stage').innerHTML = `
       <div class="qhead">${esc(q.text)}</div>
       <div class="ready" id="prep"><div><div class="muted" style="font-size:1.4rem">Pregunta ${st.qIndex + 1} de ${st.total}</div><div class="big" id="prepN">3</div><div style="font-size:1.6rem;font-weight:800">¡Prepárense!</div></div></div>
-      <div id="qbody" class="hidden" style="display:flex;flex-direction:column;flex:1">
+      <div id="qbody" class="hidden ${im ? 'qbody-imgs' : ''}" style="display:flex;flex-direction:column;flex:1">
         <div class="qmid">
           <div class="timer" id="timer"><span id="secs">${q.time}</span></div>
           <div class="media">${q.image ? `<img src="${esc(q.image)}" alt="">` : ''}</div>
           <div class="stat"><b id="answered">0</b>respuestas</div>
         </div>
-        <div class="answers">${q.options.map((o, i) => answerHTML(o, i)).join('')}</div>
+        <div class="answers ${im ? 'imgs' : ''}" style="--n:${Math.min(q.options.length, im && q.options.length > 4 ? 3 : 4)}">${q.options.map((o, i) => answerHTML(o, i, im)).join('')}</div>
         <div class="controls"><button class="btn-ghost" onclick="act('reveal')">Saltar ⏭</button></div>
       </div>`;
   }
@@ -205,7 +213,7 @@ function results(changed) {
             <div class="bar" data-h="${(st.counts[i] / max) * 260}"></div>
             <div class="lab">${ICONS[i]}</div>
           </div>`).join('')}</div>
-        <div class="answers revealed">${q.options.map((o, i) => answerHTML(o, i).replace('class="answer', `class="answer ${o.correct ? 'ok' : ''}`)).join('')}</div>
+        <div class="answers revealed ${hasOptImages(q) ? 'imgs' : ''}" style="--n:${Math.min(q.options.length, q.options.length > 4 && hasOptImages(q) ? 3 : 4)}">${q.options.map((o, i) => answerHTML(o, i, hasOptImages(q)).replace('class="answer', `class="answer ${o.correct ? 'ok' : ''}`)).join('')}</div>
       </div>
       <div class="board"><h3>🏆 Top 5</h3>
         ${st.leaderboard.map((p, i) => `<div class="row" style="animation-delay:${.5 + i * .12}s"><span>${['🥇', '🥈', '🥉', '4.', '5.'][i]} ${esc(p.name)}${p.streak >= 2 ? ` <small>🔥${p.streak}</small>` : ''}</span><span>${p.score}</span></div>`).join('') || '<div class="muted">Sin respuestas aún</div>'}

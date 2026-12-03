@@ -24,6 +24,14 @@
   .pick .answer .ico { font-size: 2.4rem; } .pick .answer .txt { font-size: 1.05rem; }
   .pick .answer img { width: 72px; height: 72px; }
   .pick.many { grid-template-columns: 1fr 1fr; } .pick .answer:active { transform: scale(.95); }
+  .pick.imgs { flex: none; gap: .55rem; margin-top: .5rem; }
+  .pick.imgs .answer.pic { min-height: 0; padding: 0; text-align: left; height: max(180px, calc((100dvh - 190px) / 2)); }
+  .pick.imgs.many .answer.pic { height: max(140px, calc((100dvh - 190px) / 3)); }
+  .pick.imgs .answer.pic .lab { padding: .55rem .7rem; }
+  .pick.imgs .answer.pic .ico { font-size: 1.3rem; }
+  .pick.imgs .answer.pic .txt { font-size: 1.05rem; }
+  .imgq .qimg { display: none; }
+  .imgq .qtxt { margin-bottom: .4rem; }
   .timebar { height: 8px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
   .timebar div { height: 100%; background: #ffb23d; width: 100%; }
   body.good { background: linear-gradient(160deg, #1e9e57, #0f6b3a); }
@@ -110,18 +118,20 @@ function question(changed) {
   const now = () => Date.now() + offset;
   if (st.myAnswer) {
     $('#view').innerHTML = `<div class="full"><div>
+      ${q.options[st.myAnswer.option].image ? `<img src="${esc(q.options[st.myAnswer.option].image)}" alt="" style="width:min(80vw,340px);aspect-ratio:4/3;object-fit:cover;border-radius:16px;display:block;margin:0 auto .8rem;box-shadow:0 10px 30px rgba(0,0,0,.4)">` : ''}
       <div class="answer opt-${st.myAnswer.option}" style="display:inline-flex;min-height:0;font-size:1.2rem"><span class="ico">${ICONS[st.myAnswer.option]}</span><span class="txt">${esc(q.options[st.myAnswer.option].text)}</span></div>
       <h1 style="margin-top:1.2rem">¡Voto registrado! 🗳️</h1><p class="muted">Esperando a los demás…</p></div></div>`;
     return;
   }
+  const im = hasOptImages(q);
   if (changed) {
     $('#view').innerHTML = `
       <div id="prep" class="full"><div><div class="muted">Pregunta ${st.qIndex + 1} de ${st.total}</div><div class="emoji" id="prepN" style="font-size:6rem;font-weight:900">3</div><h1>¡Prepárate!</h1></div></div>
-      <div id="qb" class="hidden" style="flex:1;display:flex;flex-direction:column">
+      <div id="qb" class="hidden ${im ? 'imgq' : ''}" style="flex:1;display:flex;flex-direction:column;min-height:0">
         <div class="timebar"><div id="tb"></div></div>
         <div class="qtxt">${esc(q.text)}</div>
         ${q.image ? `<div class="qimg"><img src="${esc(q.image)}" alt=""></div>` : ''}
-        <div class="pick ${q.options.length > 4 ? 'many' : ''}">${q.options.map((o, i) => answerHTML(o, i).replace('<div class="answer', '<button class="answer').replace(/<\/div>$/, '</button>')).join('')}</div>
+        <div class="pick ${q.options.length > 4 ? 'many' : ''} ${im ? 'imgs' : ''}">${q.options.map((o, i) => answerHTML(o, i, im).replace('<div class="answer', '<button class="answer').replace(/<\/div>\s*$/, '</button>')).join('')}</div>
       </div>`;
     $$('.pick .answer').forEach(b => b.onclick = () => vote(+b.dataset.i));
   }

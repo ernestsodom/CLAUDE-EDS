@@ -12,7 +12,15 @@ function toast(msg, ms = 2500) {
   setTimeout(() => t.remove(), ms);
 }
 
-function answerHTML(opt, i) {
+// Si alguna alternativa de la pregunta tiene foto, todas se muestran como tarjetas con foto grande.
+const hasOptImages = q => q.options.some(o => o.image);
+function answerHTML(opt, i, imgMode = false) {
+  if (imgMode) {
+    return `<div class="answer pic opt-${i}" data-i="${i}">
+      <div class="photo">${opt.image ? `<span class="blur" style="background-image:url('${esc(opt.image)}')"></span><img src="${esc(opt.image)}" alt="">` : `<span class="ph">${ICONS[i]}</span>`}</div>
+      <div class="lab"><span class="ico">${ICONS[i]}</span><span class="txt">${esc(opt.text)}</span></div>
+    </div>`;
+  }
   return `<div class="answer opt-${i}" data-i="${i}">
     <span class="ico">${ICONS[i]}</span>
     ${opt.image ? `<img src="${esc(opt.image)}" alt="">` : ''}
