@@ -14,8 +14,10 @@ const { Server } = require('socket.io');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'camping';
-const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const PUBLIC_URL = (process.env.PUBLIC_URL
+  || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')
+  || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 
@@ -99,6 +101,7 @@ app.get(['/play', '/play.html'], (req, res, next) => {
   req.url = '/play.html';
   next();
 });
+app.get('/health', (req, res) => res.json({ ok: true }));
 app.get('/', (req, res) => res.redirect('/admin.html'));
 app.get(['/admin', '/host'], (req, res) => res.redirect(req.path + '.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
 app.use(express.static(path.join(__dirname, 'public')));
