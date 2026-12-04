@@ -18,7 +18,6 @@
   form.join input { font-size: 1.3rem; text-align: center; font-weight: 800; padding: .8em; }
   form.join button { font-size: 1.3rem; padding: .8em; }
   .qtxt { font-weight: 800; font-size: 1.25rem; text-align: center; margin: .2rem 0 .8rem; }
-  .qimg { text-align: center; } .qimg img { max-height: 22vh; max-width: 100%; border-radius: 12px; }
   .pick { flex: 1; display: grid; gap: .7rem; grid-template-columns: 1fr 1fr; margin-top: .8rem; }
   .pick .answer { flex-direction: column; justify-content: center; text-align: center; border: 0; cursor: pointer; padding: .8rem; min-height: 120px; }
   .pick .answer .ico { font-size: 2.4rem; } .pick .answer .txt { font-size: 1.05rem; }
@@ -30,7 +29,6 @@
   .pick.imgs .answer.pic .lab { padding: .55rem .7rem; }
   .pick.imgs .answer.pic .ico { font-size: 1.3rem; }
   .pick.imgs .answer.pic .txt { font-size: 1.05rem; }
-  .imgq .qimg { display: none; }
   .imgq .qtxt { margin-bottom: .4rem; }
   .timebar { height: 8px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
   .timebar div { height: 100%; background: #ffb23d; width: 100%; }
@@ -153,7 +151,6 @@ function question(changed) {
       <div id="qb" class="hidden ${im ? 'imgq' : ''}" style="flex:1;display:flex;flex-direction:column;min-height:0">
         <div class="timebar"><div id="tb"></div></div>
         <div class="qtxt">${esc(q.text)}</div>
-        ${q.image ? `<div class="qimg"><img src="${esc(q.image)}" alt=""></div>` : ''}
         <div class="pick ${q.options.length > 4 ? 'many' : ''} ${im ? 'imgs' : ''}">${q.options.map((o, i) => answerHTML(o, i, im).replace('<div class="answer', '<button class="answer').replace(/<\/div>\s*$/, '</button>')).join('')}</div>
       </div>`;
     $$('.pick .answer').forEach(b => b.onclick = () => vote(+b.dataset.i));

@@ -126,7 +126,7 @@ function renderSlides() {
     <div class="slide ${i === cur ? 'active' : ''}" data-i="${i}">
       <div class="n">${i + 1} · Quiz · ${q.time}s</div>
       <div class="t">${esc(q.text) || '<span class="muted">(sin texto)</span>'}</div>
-      <div class="thumb" style="${q.image ? `background-image:url('${esc(q.image)}')` : ''}">${q.image ? '' : 'sin imagen'}</div>
+      <div class="muted" style="font-size:.75rem">${q.options.filter(o => o.image).length ? `📷 ${q.options.filter(o => o.image).length} foto${q.options.filter(o => o.image).length === 1 ? '' : 's'}` : 'sin fotos'}</div>
     </div>`).join('');
 }
 $('#slides').onclick = e => { const s = e.target.closest('.slide'); if (s) { cur = +s.dataset.i; render(); } };
@@ -136,10 +136,6 @@ function render() {
   const q = quiz.questions[cur];
   $('#canvas').innerHTML = `
     <input class="qtext" id="qtext" placeholder="Escribe tu pregunta" value="${esc(q.text)}">
-    <div class="imgbox ${q.image ? 'has' : ''}" id="qimg" style="${q.image ? `background-image:url('${esc(q.image)}')` : ''}">
-      ${q.image ? '' : '<div><div style="font-size:2.4rem">🖼️</div><b>Agregar imagen</b><div class="muted">Haz clic o arrastra una imagen aquí</div></div>'}
-      ${q.image ? '<div class="tools"><button class="btn-sm" data-act="chgimg">Cambiar</button><button class="btn-sm btn-danger" data-act="rmimg">Quitar</button></div>' : ''}
-    </div>
     <div class="opts">
       ${q.options.map((o, i) => `
         <div class="opt-edit opt-${i}" data-o="${i}">
@@ -162,26 +158,17 @@ function render() {
   $('#qtime').onchange = e => { q.time = +e.target.value; markDirty(); renderSlides(); };
   $$('[data-act=otext]').forEach(inp => inp.oninput = e => { q.options[+e.target.closest('[data-o]').dataset.o].text = e.target.value; markDirty(); });
 
-  // arrastrar y soltar imagen de la pregunta
-  const box = $('#qimg');
-  box.ondragover = e => { e.preventDefault(); box.style.borderColor = '#ffb23d'; };
-  box.ondragleave = () => { box.style.borderColor = ''; };
-  box.ondrop = async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { q.image = await uploadFile(f); markDirty(); render(); } };
 }
 
 $('#canvas').onclick = async e => {
-  const el = e.target.closest('[data-act], #qimg');
+  const el = e.target.closest('[data-act]');
   if (!el) return;
   const q = quiz.questions[cur];
-  const act = el.dataset.act || 'qimg';
+  const act = el.dataset.act;
   const oi = el.closest('[data-o]') ? +el.closest('[data-o]').dataset.o : -1;
   e.stopPropagation();
   switch (act) {
     case 'otext': return;
-    case 'qimg': if (q.image) return; // con imagen se usan los botones
-    // falls through
-    case 'chgimg': { const url = await pickImage(); if (url) { q.image = url; break; } return; }
-    case 'rmimg': q.image = null; break;
     case 'oimg': { if (e.target.dataset.act === 'rmoimg') return; const url = await pickImage(); if (url) { q.options[oi].image = url; break; } return; }
     case 'rmoimg': q.options[oi].image = null; break;
     case 'correct': q.options[oi].correct = !q.options[oi].correct; break;
