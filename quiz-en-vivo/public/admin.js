@@ -44,11 +44,12 @@ async function loadHome() {
         <button class="btn-ghost btn-sm" data-del="${q.id}">🗑</button>
       </div>
     </div>`).join('') || '<p class="muted">Aún no hay concursos.</p>';
+  $('#delAllGames').classList.toggle('hidden', !games.length);
   $('#gameList').innerHTML = games.length
     ? '<tr><th>Fecha</th><th>Concurso</th><th>PIN</th><th>Jugadores</th><th>Votos</th><th></th></tr>' +
       games.map(g => `<tr><td>${new Date(g.startedAt).toLocaleString('es-CL')}</td><td>${esc(g.title)}</td><td>${g.pin}</td>
         <td>${g.players}</td><td>${g.answers}</td>
-        <td><button class="btn-sm" data-res="${g.id}">📊 Ver</button> ${g.live ? `<a class="btn btn-sm btn-ghost" href="/host.html?pin=${g.pin}">Reabrir</a>` : ''}</td></tr>`).join('')
+        <td><button class="btn-sm" data-res="${g.id}">📊 Ver</button> <button class="btn-sm btn-ghost" data-delgame="${g.id}" title="Borrar partida">🗑</button> ${g.live ? `<a class="btn btn-sm btn-ghost" href="/host.html?pin=${g.pin}">Reabrir</a>` : ''}</td></tr>`).join('')
     : '<tr><td class="muted">Todavía no se ha jugado ninguna partida.</td></tr>';
 }
 $('#home').onclick = async e => {
@@ -56,6 +57,12 @@ $('#home').onclick = async e => {
   if (b.dataset.edit) openEditor(b.dataset.edit);
   if (b.dataset.present) present(b.dataset.present);
   if (b.dataset.res) openResults(b.dataset.res);
+  if (b.dataset.delgame && confirm('¿Borrar esta partida y todos sus votos? No se puede deshacer.')) {
+    await api('DELETE', '/api/games/' + b.dataset.delgame); toast('Partida borrada'); loadHome();
+  }
+  if (b.id === 'delAllGames' && confirm('¿Borrar TODAS las partidas jugadas y sus votos? No se puede deshacer.')) {
+    const r = await api('DELETE', '/api/games'); toast(`${r.deleted} partida${r.deleted === 1 ? '' : 's'} borrada${r.deleted === 1 ? '' : 's'}`); loadHome();
+  }
   if (b.dataset.del && confirm('¿Eliminar este concurso?')) { await api('DELETE', '/api/quizzes/' + b.dataset.del); loadHome(); }
 };
 $('#newQuiz').onclick = async () => {

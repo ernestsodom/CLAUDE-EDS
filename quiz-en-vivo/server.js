@@ -169,6 +169,28 @@ app.get('/api/games', requireAdmin, (req, res) => {
     players: Object.keys(g.players).length, answers: g.answers.length, live: live.has(g.pin) && live.get(g.pin).game.id === g.id,
   })));
 });
+// Borrar partidas pasadas (una o todas). Si alguna está en vivo, se cierra y se avisa a las pantallas.
+function closeLive(game) {
+  const s = live.get(game.pin);
+  if (!s || s.game.id !== game.id) return;
+  clearTimeout(s.timer);
+  io.to('host:' + game.pin).emit('ended');
+  io.to('play:' + game.pin).emit('ended');
+  live.delete(game.pin);
+}
+app.delete('/api/games/:id', requireAdmin, (req, res) => {
+  const g = db.games.find(x => x.id === req.params.id);
+  if (!g) return res.status(404).json({ error: 'No existe' });
+  closeLive(g);
+  db.games = db.games.filter(x => x !== g); save();
+  res.json({ ok: true });
+});
+app.delete('/api/games', requireAdmin, (req, res) => {
+  const n = db.games.length;
+  db.games.forEach(closeLive);
+  db.games = []; save();
+  res.json({ ok: true, deleted: n });
+});
 app.get('/api/games/:id', requireAdmin, (req, res) => {
   const g = db.games.find(x => x.id === req.params.id);
   if (!g) return res.status(404).json({ error: 'No existe' });

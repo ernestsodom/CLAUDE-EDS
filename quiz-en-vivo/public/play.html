@@ -95,6 +95,7 @@ function join() {
 }
 
 socket.on('connect', () => { if (joined || (pin && name && localStorage.getItem('qv_pin') === pin)) join(); });
+socket.on('ended', () => { joined = false; clearInterval(tickTimer); localStorage.removeItem('qv_pin'); pin = ''; params.delete('pin'); joinView('La partida terminó. Ingresa el nuevo PIN cuando el presentador inicie otra.'); });
 socket.on('state', s => { offset = s.serverNow - Date.now(); st = s; if (joined) render(); });
 
 function header() {
