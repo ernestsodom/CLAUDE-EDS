@@ -942,31 +942,14 @@ function stState(e) { return e.fin < TODAY ? 'completada' : e.inicio <= TODAY ? 
 const sinConfirmar = e => !e.real && e.fin < TODAY;
 function current(p) { return p.etapas.find(e => stState(e) !== 'completada') || null; }
 const isClosed = p => !current(p);
-// Plan comprometido al cierre de la venta: se arma hacia atrás y hacia adelante desde la instalación comprometida, con las duraciones del proyecto.
-function planBase(p) {
-  if (!p.instalBase) return null;
-  const d = k => Math.max(1, +stOf(p, k).dur || 1), b = {}, ini = k => b[k] = { inicio: null, fin: null };
-  STAGES.forEach(s => ini(s.key));
-  b.instalacion.inicio = p.instalBase; b.instalacion.fin = addDays(p.instalBase, d('instalacion') - 1);
-  b.habilitada.inicio = b.habilitada.fin = addDays(b.instalacion.fin, 1);
-  b.entrega.inicio = b.entrega.fin = addDays(p.instalBase, -1);
-  b.salida.fin = addDays(b.entrega.inicio, -1); b.salida.inicio = addDays(b.salida.fin, -(d('salida') - 1));
-  b.construccion.fin = addDays(b.salida.inicio, -1); b.construccion.inicio = addDays(b.construccion.fin, -(d('construccion') - 1));
-  b.diseno.fin = addDays(b.construccion.inicio, -1); b.diseno.inicio = addDays(b.diseno.fin, -(d('diseno') - 1));
-  b.venta.inicio = b.venta.fin = stOf(p, 'venta').inicio;
-  return b;
-}
-// Atraso: solo cuando hoy el proyecto no está en la etapa en que debería estar según lo comprometido al cierre.
-// Si la instalación debía partir el 9 y partió el 10, y hoy se está instalando, no hay atraso: está en la etapa que corresponde.
-// Los días se cuentan desde que debió pasar a la etapa siguiente a la actual.
+// Atraso: solo cuando, en el tiempo real, el proyecto no está en la etapa que le corresponde según su cronograma.
+// Que una etapa haya partido unos días después de lo comprometido no es atraso si hoy el proyecto está en esa etapa.
+// Hay atraso cuando una etapa ya debió terminar según sus fechas y no está confirmada como real: el proyecto quedó atrás.
+// Los días se cuentan desde el día siguiente al fin previsto de la etapa más antigua en esa situación.
 function atrasoInfo(p) {
-  const c = current(p), b = planBase(p);
-  if (!c || !b) return null;
-  const idx = k => STAGES.findIndex(s => s.key === k), ia = idx(c.key);
-  let ib = -1; STAGES.forEach((s, i) => { if (b[s.key].inicio && b[s.key].inicio <= TODAY) ib = i; });
-  if (ib <= ia) return null;
-  const sig = STAGES[ia + 1].key, dias = Math.max(1, diffDays(b[sig].inicio, TODAY));
-  return { dias, debe: STAGES[ib].key, desde: b[STAGES[ib].key].inicio, esta: c.key, sig, sigDesde: b[sig].inicio };
+  if (isClosed(p)) return null;
+  const e = p.etapas.find(x => x.key !== 'venta' && !x.real && x.fin && x.fin < TODAY);
+  return e ? { dias: Math.max(1, diffDays(e.fin, TODAY)), etapa: e.key, fin: e.fin } : null;
 }
 function atraso(p) { const a = atrasoInfo(p); return a ? a.dias : 0; }
 function pStatus(p) {
@@ -1902,7 +1885,7 @@ function vProyectos() {
   const retiros = abiertos.filter(p => stOf(p, 'salida').inicio >= TODAY).sort(porRetiro), est = k => abiertos.filter(x => cardState(x) === k);
   // cada contador: [clave, nombre, valor, clase, subtítulo, proyectos que lo forman]
   const kpis = [['retiro', 'Próximo retiro de carga', prox ? fmt(stOf(prox, 'salida').inicio) : '—', 'kret', prox ? `${prox.nombre}${stOf(prox, 'salida').real ? '' : ' · estimada'}` : 'sin retiros pendientes', retiros], ['pend', 'Pendientes de entrega', pend.length, '', `${pendC} cancha${pendC === 1 ? '' : 's'} en total`, pend], ['espera', 'Diseño / por iniciar', count('espera'), '', '', est('espera')], ['construccion', 'En producción', count('construccion'), '', '', est('construccion')],
-    ['transito', 'En tránsito', count('transito'), '', '', est('transito')], ['instalacion', 'En instalación', count('instalacion'), '', '', est('instalacion')], ['atraso', 'Con atraso', late, late ? 'st-bad' : '', 'fuera de la etapa que corresponde hoy', abiertos.filter(x => atraso(x))], ['cerrados', 'Cerrados', cerrados.length, 'st-ok', '', cerrados]];
+    ['transito', 'En tránsito', count('transito'), '', '', est('transito')], ['instalacion', 'En instalación', count('instalacion'), '', '', est('instalacion')], ['atraso', 'Con atraso', late, late ? 'st-bad' : '', 'etapa vencida sin confirmar', abiertos.filter(x => atraso(x))], ['cerrados', 'Cerrados', cerrados.length, 'st-ok', '', cerrados]];
   const sel = kpis.find(k => k[0] === UI.kpiSel);
   return `<div class="head"><div><h1>Proyectos y <em>entregas</em></h1><p>Cada venta cerrada se convierte en un proyecto. El estado de cada proyecto se calcula con las fechas de su cronograma: los contadores, las tarjetas, el Gantt y el calendario usan la misma regla.</p></div></div>
   <div class="kpis">${kpis.map(([k, n, v, c, sub]) => `<button type="button" class="kpi kpi-btn" data-act="kpilist" data-id="${k}" aria-expanded="${UI.kpiSel === k}" title="Ver el listado"><i class="kchev" aria-hidden="true">▾</i><span class="label">${n}</span><b class="${c || ''}">${v}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}</button>`).join('')}</div>
@@ -1957,8 +1940,7 @@ function tlHito(w, e, conFecha) {
 }
 function tlBase(w, p) {
   if (!p.instalBase || !w.inside(p.instalBase)) return '';
-  const late = atraso(p);
-  return `<i class="tl-base${late ? ' late' : ''}" style="left:${w.mid(p.instalBase)}%" title="Instalación comprometida al cierre de la venta: ${fmtY(p.instalBase)}${late ? ` · atraso ${late} d: no está en la etapa que corresponde hoy` : ''}"></i>${late ? `<span class="tl-late" style="left:${w.mid(p.instalBase)}%" title="No está en la etapa que corresponde hoy según lo comprometido">+${late} d</span>` : ''}`;
+  return `<i class="tl-base" style="left:${w.mid(p.instalBase)}%" title="Instalación comprometida al cierre de la venta: ${fmtY(p.instalBase)}"></i>`;
 }
 const tlLegend = () => `<div class="tl-legend"><span class="ret"><b class="tl-k ret"></b>Retiro de carga · hito clave</span><span class="sep"></span>${['diseno', 'construccion', 'salida', 'instalacion'].map(k => `<span><i style="background:${stageColor(k)}"></i>${stageName(k)}</span>`).join('')}
   <span class="sep"></span><span><i style="background:${stageColor('construccion')};opacity:.42"></i>Fecha estimada</span><span><i style="background:${stageColor('construccion')}"></i>Fecha real</span>
@@ -2020,7 +2002,7 @@ function projectDetail(p) {
   const avisos = [
     v.real && ds.inicio < v.inicio ? 'Con este plazo el diseño definitivo debía empezar antes del cierre de la venta: posterga el retiro de carga o acorta la producción.' : '',
     pr.fin >= sa.inicio ? 'La producción termina después de la fecha de retiro de carga.' : '',
-    late ? (a => `Atraso de ${late} día${late === 1 ? '' : 's'}: según lo comprometido al cierre de la venta debía estar en «${stageName(a.debe)}» desde el ${fmtY(a.desde)}, pero sigue en «${stageName(a.esta)}».`)(atrasoInfo(p)) : ''].filter(Boolean);
+    late ? (a => `Atraso de ${late} día${late === 1 ? '' : 's'}: «${stageName(a.etapa)}» debía terminar el ${fmtY(a.fin)} y no está confirmada como realizada. Si ya terminó, márcala como real; si se corrió, corrige sus fechas.`)(atrasoInfo(p)) : ''].filter(Boolean);
   const hint = {
     venta: v.real ? '' : 'Fecha estimada: no hay una fecha de venta confirmada (por ejemplo, el Excel no la informa).',
     diseno: `Fecha límite para tener el diseño definitivo: ${fmtY(ds.fin)}. Se calcula hacia atrás desde el arranque de producción.`,
