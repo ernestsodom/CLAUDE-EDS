@@ -547,15 +547,27 @@ table.pk tr.pk-ok td { opacity: .6 }
 .v3d-tools button { pointer-events: auto; font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .25); background: rgb(0 0 0 / .55); color: #f2f2f2; cursor: pointer }
 .v3d-tools button:hover { border-color: var(--accent); color: var(--accent) }
 
-.kpi-btn { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s }
-.kpi-btn:hover { border-color: var(--accent) }
-.kpi-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent) }
+.kpi-btn { position: relative; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, background .2s, transform .15s, box-shadow .2s }
+.kpi-btn:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 16px rgb(0 0 0 / .08) }
+.kpi-btn .kchev { position: absolute; top: 8px; right: 10px; font-style: normal; font-size: 12px; color: var(--muted); transition: transform .2s, color .2s }
+.kpi-btn:hover .kchev { color: var(--accent) }
+.kpi-btn .label { padding-right: 14px }
+/* contador abierto: se rellena con el color de acento y queda unido al listado */
+.kpi-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); transform: translateY(-2px); box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent) }
+.kpi-btn[aria-expanded="true"] .label, .kpi-btn[aria-expanded="true"] b, .kpi-btn[aria-expanded="true"] .muted, .kpi-btn[aria-expanded="true"] .kchev { color: var(--bg) !important }
+.kpi-btn[aria-expanded="true"] .kchev { transform: rotate(180deg) }
+.kpi-btn[aria-expanded="true"]::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 14px; height: 14px; background: var(--accent); transform: translateX(-50%) rotate(45deg); border-radius: 2px }
+/* listado: fondo teñido con el acento para distinguirlo del resto del panel */
+.kpi-list { --kl-bg: color-mix(in srgb, var(--accent) 7%, var(--surface)); background: var(--kl-bg) !important; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)) !important; border-top: 4px solid var(--accent) !important; animation: klIn .22s ease-out }
+.kpi-list .ph { background: color-mix(in srgb, var(--accent) 14%, var(--surface)) }
+.kpi-list .ph h3 { color: var(--accent) }
+@keyframes klIn { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
 .kpi-list .kl-wrap { max-height: 360px; overflow: auto }
 .kl { width: 100%; border-collapse: collapse; font-size: 13px }
-.kl th { text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface) }
+.kl th { text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--kl-bg, var(--surface)) }
 .kl td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top }
 .kl .num { text-align: right; font-variant-numeric: tabular-nums }
-.kl tbody tr { cursor: pointer } .kl tbody tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent) }
+.kl tbody tr { cursor: pointer } .kl tbody tr:nth-child(even) { background: color-mix(in srgb, var(--accent) 4%, transparent) } .kl tbody tr:hover { background: color-mix(in srgb, var(--accent) 16%, transparent) }
 .kl tfoot td { font-weight: 600; border-bottom: 0 }
 .kl tfoot td.muted { font-weight: 400 }
 .kl-late { color: var(--bad); font-weight: 600; font-size: 12px }
@@ -1850,7 +1862,7 @@ function kpiLista(k, titulo, lista) {
     return `<tr data-act="openproj" data-id="${p.id}"><td><b>${esc(lugar(p))}</b><br><span class="muted small">${esc(p.nombre)}</span></td><td class="num">${+p.canchas || 0}</td>
       <td>${cerr ? `<span class="mono">${fmt(hab.inicio)}</span>` : `<span class="mono">${fmt(ent.inicio)}</span>${ent.real ? '' : ' <span class="muted small">≈</span>'}`}</td>
       <td><span class="mono">${fmt(sal.inicio)}</span>${sal.real ? '' : ' <span class="muted small">≈</span>'}</td><td>${CARD_STATES[cardState(p)].label}${late ? ` <span class="kl-late">+${late} d</span>` : ''}</td></tr>`; };
-  return `<div class="panel kpi-list"><div class="ph"><h3>${titulo} · ${lista.length} proyecto${lista.length === 1 ? '' : 's'} · ${tot} cancha${tot === 1 ? '' : 's'}</h3><button class="btn ghost sm" data-act="kpilist" data-id="${k}">Cerrar ✕</button></div>
+  return `<div class="panel kpi-list" data-k="${k}"><div class="ph"><h3>${titulo} · ${lista.length} proyecto${lista.length === 1 ? '' : 's'} · ${tot} cancha${tot === 1 ? '' : 's'}</h3><button class="btn ghost sm" data-act="kpilist" data-id="${k}">Cerrar ✕</button></div>
     ${lista.length ? `<div class="kl-wrap"><table class="kl"><thead><tr><th>Proyecto</th><th class="num">Canchas</th><th>${cerr ? 'Habilitada' : 'Entrega en obra'}</th><th>Retiro de carga</th><th>Estado</th></tr></thead><tbody>${lista.map(fila).join('')}</tbody>
     <tfoot><tr><td>Total</td><td class="num">${tot}</td><td colspan="3" class="muted small">≈ fecha estimada · clic en una fila para abrir el proyecto</td></tr></tfoot></table></div>` : '<p class="muted small">No hay proyectos en este estado.</p>'}</div>`;
 }
@@ -1868,7 +1880,7 @@ function vProyectos() {
     ['transito', 'En tránsito', count('transito'), '', '', est('transito')], ['instalacion', 'En instalación', count('instalacion'), '', '', est('instalacion')], ['atraso', 'Con atraso', late, late ? 'st-bad' : '', 'instalación después de lo comprometido', abiertos.filter(x => atraso(x))], ['cerrados', 'Cerrados', cerrados.length, 'st-ok', '', cerrados]];
   const sel = kpis.find(k => k[0] === UI.kpiSel);
   return `<div class="head"><div><h1>Proyectos y <em>entregas</em></h1><p>Cada venta cerrada se convierte en un proyecto. El estado de cada proyecto se calcula con las fechas de su cronograma: los contadores, las tarjetas, el Gantt y el calendario usan la misma regla.</p></div></div>
-  <div class="kpis">${kpis.map(([k, n, v, c, sub]) => `<button type="button" class="kpi kpi-btn" data-act="kpilist" data-id="${k}" aria-expanded="${UI.kpiSel === k}" title="Ver el listado"><span class="label">${n}</span><b class="${c || ''}">${v}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}</button>`).join('')}</div>
+  <div class="kpis">${kpis.map(([k, n, v, c, sub]) => `<button type="button" class="kpi kpi-btn" data-act="kpilist" data-id="${k}" aria-expanded="${UI.kpiSel === k}" title="Ver el listado"><i class="kchev" aria-hidden="true">▾</i><span class="label">${n}</span><b class="${c || ''}">${v}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}</button>`).join('')}</div>
   ${sel ? kpiLista(sel[0], sel[1], sel[5]) : ''}
   <div class="panel"><div class="ph"><h3>Cronograma consolidado · ${abiertos.length} proyecto${abiertos.length === 1 ? '' : 's'} abierto${abiertos.length === 1 ? '' : 's'}</h3>
     <div class="tl-seg" role="group" aria-label="Rango de fechas">${[['mes', 'Mes'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['todo', 'Todo']].map(([k, t]) => `<button data-act="tlrango" data-id="${k}" aria-pressed="${(UI.tlRango || 'trimestre') === k}">${t}</button>`).join('')}</div></div>
