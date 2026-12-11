@@ -546,6 +546,19 @@ table.pk tr.pk-ok td { opacity: .6 }
 .v3d-tools { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; z-index: 2; pointer-events: none }
 .v3d-tools button { pointer-events: auto; font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .25); background: rgb(0 0 0 / .55); color: #f2f2f2; cursor: pointer }
 .v3d-tools button:hover { border-color: var(--accent); color: var(--accent) }
+
+.kpi-btn { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s }
+.kpi-btn:hover { border-color: var(--accent) }
+.kpi-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent) }
+.kpi-list .kl-wrap { max-height: 360px; overflow: auto }
+.kl { width: 100%; border-collapse: collapse; font-size: 13px }
+.kl th { text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface) }
+.kl td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top }
+.kl .num { text-align: right; font-variant-numeric: tabular-nums }
+.kl tbody tr { cursor: pointer } .kl tbody tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent) }
+.kl tfoot td { font-weight: 600; border-bottom: 0 }
+.kl tfoot td.muted { font-weight: 400 }
+.kl-late { color: var(--bad); font-weight: 600; font-size: 12px }
 </style>
 
 <div class="app">
@@ -1830,6 +1843,17 @@ function pcard(x) {
     <div class="bar">${x.etapas.map(e => { const s = stState(e); return `<i class="${s === 'completada' ? 'done' : s === 'en_curso' ? 'cur' : ''}"></i>`; }).join('')}</div>
     <div class="top"><span class="pill">${st.txt}</span><span class="small muted">${isClosed(x) ? `Habilitada <span class="mono">${fmt(stOf(x, 'habilitada').inicio)}</span>` : `<b class="pc-ret">Retiro ${fmt(stOf(x, 'salida').inicio)}${stOf(x, 'salida').real ? '' : ' ≈'}</b><br>entrega en obra <span class="mono">${fmt(ent.inicio)}</span>`}</span></div></button>`;
 }
+// Listado desplegable bajo los contadores: qué proyectos (y cuántas canchas) forman cada número, con su fecha de entrega.
+function kpiLista(k, titulo, lista) {
+  const tot = lista.reduce((a, p) => a + (+p.canchas || 0), 0), cerr = k === 'cerrados';
+  const fila = p => { const ent = stOf(p, 'entrega'), sal = stOf(p, 'salida'), late = atraso(p), hab = stOf(p, 'habilitada');
+    return `<tr data-act="openproj" data-id="${p.id}"><td><b>${esc(lugar(p))}</b><br><span class="muted small">${esc(p.nombre)}</span></td><td class="num">${+p.canchas || 0}</td>
+      <td>${cerr ? `<span class="mono">${fmt(hab.inicio)}</span>` : `<span class="mono">${fmt(ent.inicio)}</span>${ent.real ? '' : ' <span class="muted small">≈</span>'}`}</td>
+      <td><span class="mono">${fmt(sal.inicio)}</span>${sal.real ? '' : ' <span class="muted small">≈</span>'}</td><td>${CARD_STATES[cardState(p)].label}${late ? ` <span class="kl-late">+${late} d</span>` : ''}</td></tr>`; };
+  return `<div class="panel kpi-list"><div class="ph"><h3>${titulo} · ${lista.length} proyecto${lista.length === 1 ? '' : 's'} · ${tot} cancha${tot === 1 ? '' : 's'}</h3><button class="btn ghost sm" data-act="kpilist" data-id="${k}">Cerrar ✕</button></div>
+    ${lista.length ? `<div class="kl-wrap"><table class="kl"><thead><tr><th>Proyecto</th><th class="num">Canchas</th><th>${cerr ? 'Habilitada' : 'Entrega en obra'}</th><th>Retiro de carga</th><th>Estado</th></tr></thead><tbody>${lista.map(fila).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td class="num">${tot}</td><td colspan="3" class="muted small">≈ fecha estimada · clic en una fila para abrir el proyecto</td></tr></tfoot></table></div>` : '<p class="muted small">No hay proyectos en este estado.</p>'}</div>`;
+}
 function vProyectos() {
   const open = UI.projOpen && project(UI.project);
   if (open) return `<div><button class="btn ghost sm" data-act="projback">← Todos los proyectos</button></div>${projectDetail(open)}`;
@@ -1838,10 +1862,14 @@ function vProyectos() {
   const pend = abiertos.filter(p => stOf(p, 'entrega').inicio >= TODAY), pendC = pend.reduce((a, p) => a + (+p.canchas || 0), 0);
   const count = k => abiertos.filter(x => cardState(x) === k).length, late = abiertos.filter(x => atraso(x)).length;
   const prox = abiertos.filter(p => stOf(p, 'salida').inicio >= TODAY).sort(porRetiro)[0];
-  const kpis = [['Próximo retiro de carga', prox ? fmt(stOf(prox, 'salida').inicio) : '—', 'kret', prox ? `${prox.nombre}${stOf(prox, 'salida').real ? '' : ' · estimada'}` : 'sin retiros pendientes'], ['Pendientes de entrega', pend.length, '', `${pendC} cancha${pendC === 1 ? '' : 's'} en total`], ['Diseño / por iniciar', count('espera')], ['En producción', count('construccion')],
-    ['En tránsito', count('transito')], ['En instalación', count('instalacion')], ['Con atraso', late, late ? 'st-bad' : '', 'instalación después de lo comprometido'], ['Cerrados', cerrados.length, 'st-ok']];
+  const retiros = abiertos.filter(p => stOf(p, 'salida').inicio >= TODAY).sort(porRetiro), est = k => abiertos.filter(x => cardState(x) === k);
+  // cada contador: [clave, nombre, valor, clase, subtítulo, proyectos que lo forman]
+  const kpis = [['retiro', 'Próximo retiro de carga', prox ? fmt(stOf(prox, 'salida').inicio) : '—', 'kret', prox ? `${prox.nombre}${stOf(prox, 'salida').real ? '' : ' · estimada'}` : 'sin retiros pendientes', retiros], ['pend', 'Pendientes de entrega', pend.length, '', `${pendC} cancha${pendC === 1 ? '' : 's'} en total`, pend], ['espera', 'Diseño / por iniciar', count('espera'), '', '', est('espera')], ['construccion', 'En producción', count('construccion'), '', '', est('construccion')],
+    ['transito', 'En tránsito', count('transito'), '', '', est('transito')], ['instalacion', 'En instalación', count('instalacion'), '', '', est('instalacion')], ['atraso', 'Con atraso', late, late ? 'st-bad' : '', 'instalación después de lo comprometido', abiertos.filter(x => atraso(x))], ['cerrados', 'Cerrados', cerrados.length, 'st-ok', '', cerrados]];
+  const sel = kpis.find(k => k[0] === UI.kpiSel);
   return `<div class="head"><div><h1>Proyectos y <em>entregas</em></h1><p>Cada venta cerrada se convierte en un proyecto. El estado de cada proyecto se calcula con las fechas de su cronograma: los contadores, las tarjetas, el Gantt y el calendario usan la misma regla.</p></div></div>
-  <div class="kpis">${kpis.map(([n, v, c, sub]) => `<div class="kpi"><span class="label">${n}</span><b class="${c || ''}">${v}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}</div>`).join('')}</div>
+  <div class="kpis">${kpis.map(([k, n, v, c, sub]) => `<button type="button" class="kpi kpi-btn" data-act="kpilist" data-id="${k}" aria-expanded="${UI.kpiSel === k}" title="Ver el listado"><span class="label">${n}</span><b class="${c || ''}">${v}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}</button>`).join('')}</div>
+  ${sel ? kpiLista(sel[0], sel[1], sel[5]) : ''}
   <div class="panel"><div class="ph"><h3>Cronograma consolidado · ${abiertos.length} proyecto${abiertos.length === 1 ? '' : 's'} abierto${abiertos.length === 1 ? '' : 's'}</h3>
     <div class="tl-seg" role="group" aria-label="Rango de fechas">${[['mes', 'Mes'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['todo', 'Todo']].map(([k, t]) => `<button data-act="tlrango" data-id="${k}" aria-pressed="${(UI.tlRango || 'trimestre') === k}">${t}</button>`).join('')}</div></div>
     <div class="pb">${ganttAll(abiertos)}</div></div>
@@ -2673,6 +2701,7 @@ document.addEventListener('click', ev => {
     case 'mapclear': UI.calProject = ''; render(); break;
     case 'provsel': UI.calProject = ''; UI.mapProv = UI.mapProv === id ? '' : id; if (UI.mapProv) provFocus(id); else UI.map = { z: 1, cx: MAPW / 2, cy: MAPH / 2 }; render(); break;
     case 'tlrango': UI.tlRango = id; render(); break;
+    case 'kpilist': UI.kpiSel = UI.kpiSel === id ? null : id; render(); break;
   }
 });
 

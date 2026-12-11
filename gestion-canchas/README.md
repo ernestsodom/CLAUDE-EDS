@@ -24,6 +24,11 @@ del mes de logística + instalación).
 
 ## Visor 3D
 
+**Contadores con listado.** En «Proyectos y entregas», cada contador (próximo retiro, pendientes de entrega, diseño,
+producción, tránsito, instalación, con atraso, cerrados) se puede tocar: debajo se despliega, en la misma pantalla,
+el listado de proyectos que forman ese número con sus canchas, fecha de entrega en obra, retiro de carga y estado,
+más el total de canchas. Clic en una fila abre el proyecto; tocar de nuevo el contador o «Cerrar» lo pliega.
+
 **Navegación del visor.** No hay un punto fijo: la rueda (o el pellizco) acerca hacia lo que está bajo el cursor,
 el clic derecho, Mayús + arrastre o dos dedos desplazan la vista, y el doble clic sobre una pieza vuela hasta ella
 (doble clic en el cielo vuelve a la vista inicial). El visor grande tiene accesos rápidos: Vista general,
