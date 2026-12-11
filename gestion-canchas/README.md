@@ -24,6 +24,11 @@ del mes de logística + instalación).
 
 ## Visor 3D
 
+**Atraso.** Un proyecto se marca con atraso solo cuando hoy no está en la etapa en la que debería estar según el plan
+comprometido al cierre de la venta (armado desde la instalación comprometida con las duraciones del proyecto). Si una
+etapa partió un día después pero hoy el proyecto ya está en esa etapa, no hay atraso. Los días se cuentan desde que
+debió pasar a la etapa siguiente a la actual.
+
 **Contadores con listado.** En «Proyectos y entregas», cada contador (próximo retiro, pendientes de entrega, diseño,
 producción, tránsito, instalación, con atraso, cerrados) se puede tocar: debajo se despliega, en la misma pantalla,
 el listado de proyectos que forman ese número con sus canchas, fecha de entrega en obra, retiro de carga y estado,
