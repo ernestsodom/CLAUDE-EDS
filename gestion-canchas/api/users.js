@@ -17,7 +17,8 @@ module.exports = handler(async (req, res) => {
   if (body.op !== 'sync' || !Array.isArray(body.users)) return send(res, 400, { error: 'Solicitud no válida.' });
   if (me.rol === 'cliente') return send(res, 403, { error: 'No tienes permiso para administrar usuarios.' });
   const isSuper = me.rol === 'superadmin';
-  const canManage = rol => isSuper || rol === 'cliente';
+  // super administrador: todos; equipo de Atila: clientes; super administrador de Fábrica: solo usuarios de Fábrica
+  const canManage = rol => isSuper || (me.rol === 'usuario' && rol === 'cliente') || (me.rol === 'fabrica' && rol === 'fabrica');
   const visible = await visibleUsers(me), byId = Object.fromEntries(visible.map(u => [u.id, u]));
   const incoming = body.users.filter(u => u && u.id);
   const ids = new Set(incoming.map(u => u.id));
@@ -26,11 +27,12 @@ module.exports = handler(async (req, res) => {
   for (const u of visible) if (!ids.has(u.id) && u.id !== me.id && canManage(u.rol)) await sql`delete from usuarios where id = ${u.id}`;
   for (const u of incoming) {
     const prev = byId[u.id];
-    const rol = ['superadmin', 'usuario', 'cliente'].includes(u.rol) ? u.rol : 'cliente';
+    const rol = ['superadmin', 'usuario', 'cliente', 'fabrica'].includes(u.rol) ? u.rol : 'cliente';
     if (!canManage(prev ? prev.rol : rol) || !canManage(rol)) continue;
     if (prev && prev.id === me.id && (rol !== me.rol || u.activo === false)) continue; // nadie se quita su propio rol ni se desactiva
     const v = { ...Object.fromEntries(FIELDS.map(k => [k, u[k]])), rol };
     v.usuario = String(v.usuario || v.email || '').trim();
+    if (rol === 'fabrica') { v.negocios = ['fabrica']; v.modulos = null; }
     const delProj = isSuper && rol === 'usuario' && v.eliminarProyectos === true; // solo el super administrador da este permiso
     const editCancha = isSuper && rol === 'usuario' && v.editarCanchas === true;
     if (!v.usuario || !v.nombre) { errors.push(`Faltan datos de ${v.usuario || 'un usuario'}.`); continue; }

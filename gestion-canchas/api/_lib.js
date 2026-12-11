@@ -35,7 +35,7 @@ function readToken(req) {
 }
 
 const fromRow = r => ({ id: r.id, usuario: r.usuario, email: r.email || '', nombre: r.nombre, empresa: r.empresa || '', telefono: r.telefono || '',
-  ciudad: r.ciudad || '', rol: r.rol, negocios: r.negocios || [], modulos: r.modulos || undefined, activo: r.activo, eliminarProyectos: !!r.eliminar_proyectos, editarCanchas: !!r.editar_canchas });
+  ciudad: r.ciudad || '', rol: r.rol, negocios: r.rol === 'fabrica' ? ['fabrica'] : [...new Set((r.negocios || []).map(n => n === 'europa' ? 'fabrica' : n))], modulos: r.modulos || undefined, activo: r.activo, eliminarProyectos: !!r.eliminar_proyectos, editarCanchas: !!r.editar_canchas });
 
 // Registro de sesiones: cada ingreso abre una fila; la salida, o una hora sin actividad, la cierra.
 const ipOf = req => String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim() || null;
@@ -58,12 +58,28 @@ async function currentUser(req) {
   const [r] = await sql`select * from usuarios where id = ${t.uid} and activo`;
   return r ? fromRow(r) : null;
 }
-// Usuarios que puede ver quien consulta: el super administrador ve todos; el equipo ve los clientes y a sí mismo; el cliente solo a sí mismo.
+// Usuarios que puede ver quien consulta: el super administrador ve todos; el equipo ve los clientes y a sí mismo; Fábrica ve a los
+// usuarios de Fábrica; el cliente solo a sí mismo.
 async function visibleUsers(me) {
   const rows = await sql`select * from usuarios order by creado`;
-  return rows.map(fromRow).filter(u => me.rol === 'superadmin' || u.id === me.id || (me.rol === 'usuario' && u.rol === 'cliente'));
+  return rows.map(fromRow).filter(u => me.rol === 'superadmin' || u.id === me.id || (me.rol === 'usuario' && u.rol === 'cliente') || (me.rol === 'fabrica' && u.rol === 'fabrica'));
 }
 const isStaffAtila = me => me.rol === 'superadmin' || (me.rol === 'usuario' && me.negocios.includes('atila'));
+// Fábrica: el super administrador general y los super administradores de Fábrica.
+const isFabrica = me => me.rol === 'superadmin' || me.rol === 'fabrica';
+// Lo que ve la Fábrica: de cada proyecto de Atila solo cliente, país, lugar, canchas, cristales/arena y las tres fechas
+// (inicio de construcción, partida y entrega en el lugar), de solo lectura; más los compromisos que carga la Fábrica.
+async function fabricaData() {
+  const rows = await sql`select tipo, data from entidades where tipo in ('proyecto', 'compromiso')`;
+  const atila = rows.filter(r => r.tipo === 'proyecto').map(({ data: p }) => {
+    const f = k => (p.etapas || []).find(e => e.key === k) || {};
+    return { id: 'atila-' + p.id, origen: 'atila', cliente: 'Atila', pais: p.prov === 'Uruguay' ? 'Uruguay' : 'Argentina',
+      lugar: String(p.ubicExcel || p.ciudad || p.nombre || '').replace(/\s+-\s+[^-]+$/, ''), club: p.cliente || p.nombre || '', canchas: +p.canchas || 0,
+      insumos: p.insumos || '', constr: f('construccion').inicio || '', partida: f('salida').inicio || '', entrega: f('entrega').inicio || '',
+      real: { constr: !!f('construccion').real, partida: !!f('salida').real, entrega: !!f('entrega').real } };
+  });
+  return { atila, compromisos: rows.filter(r => r.tipo === 'compromiso').map(r => r.data) };
+}
 
 function send(res, status, data) { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(data); }
 function handler(fn) {
@@ -72,4 +88,4 @@ function handler(fn) {
     catch (e) { console.error(e); send(res, 500, { error: 'Error del servidor. Intenta de nuevo.' }); }
   };
 }
-module.exports = { sql, hashPassword, checkPassword, issueToken, readToken, openSession, closeExpired, IDLE_MIN, currentUser, visibleUsers, isStaffAtila, send, handler };
+module.exports = { sql, hashPassword, checkPassword, issueToken, readToken, openSession, closeExpired, IDLE_MIN, currentUser, visibleUsers, isStaffAtila, isFabrica, fabricaData, send, handler };

@@ -24,6 +24,17 @@ del mes de logística + instalación).
 
 ## Visor 3D
 
+**Fábrica.** Reemplaza al antiguo perfil «Padel Europa». Tiene su propio rol, «Super administrador de Fábrica»: lo crea
+el super administrador general y, a su vez, cada super administrador de Fábrica puede crear otros (y nada más). Ven solo
+el panel de control de Fábrica: nunca reciben los datos completos de Atila ni pueden escribirlos (`api/state.js` los
+rechaza). El panel muestra los compromisos de entrega con tres fechas (inicio de construcción, partida de las canchas y
+entrega en el lugar), por cliente, por país o todos juntos diferenciados por color de cliente; los clientes y países se
+agregan o quitan con un clic. Lo de Atila llega solo desde sus proyectos (`fabricaData` en `api/_lib.js`, de solo
+lectura, con candado 🔒); los demás clientes los carga la Fábrica (`api/fabrica.js`, entidad `compromiso`). Cada
+compromiso indica si las canchas van con cristales y arena, solo cristales, solo arena o sin ninguno; en Atila se fija
+en «Editar proyecto y cancha». En la base se ampliaron los valores permitidos de `usuarios.rol` (agrega `fabrica`) y de
+`entidades.tipo` (agrega `compromiso`).
+
 **Atraso.** Un proyecto se marca con atraso solo cuando, en el tiempo real, no está en la etapa que le corresponde:
 una etapa ya debió terminar según sus fechas y no está confirmada como real. Que una etapa parta unos días después de
 lo comprometido al cierre no es atraso si hoy el proyecto está en esa etapa. Los días se cuentan desde el fin previsto

@@ -571,6 +571,68 @@ table.pk tr.pk-ok td { opacity: .6 }
 .kl tfoot td { font-weight: 600; border-bottom: 0 }
 .kl tfoot td.muted { font-weight: 400 }
 .kl-late { color: var(--bad); font-weight: 600; font-size: 12px }
+/* Fábrica */
+.nu-fab .nu-x { display: none }
+.ins-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center }
+.ins { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; line-height: 1.6 }
+.ins-c { color: #3b9bea; border-color: color-mix(in srgb, #3b9bea 55%, transparent); background: color-mix(in srgb, #3b9bea 12%, transparent) }
+.ins-a { color: #c98a1e; border-color: color-mix(in srgb, #e0a03a 60%, transparent); background: color-mix(in srgb, #e0a03a 14%, transparent) }
+.ins-no { color: var(--muted); border-color: var(--line) }
+.ins-nd { color: var(--muted); border-color: var(--line); border-style: dashed; font-weight: 400 }
+.ffil { display: grid; grid-template-columns: 90px 1fr; gap: 12px 14px; align-items: center }
+.fchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.fchip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 5px 11px; border-radius: 999px; font-size: 12px; cursor: pointer; transition: opacity .15s, border-color .15s }
+.fchip i { width: 10px; height: 10px; border-radius: 50% }
+.fchip span { color: var(--muted); font-variant-numeric: tabular-nums }
+.fchip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)) }
+.fchip[aria-pressed="false"] { opacity: .45 } .fchip[aria-pressed="false"]::after { content: '+'; color: var(--muted) }
+.fgroups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px }
+.fgroup { border: 1px solid var(--line); border-top: 4px solid var(--cc); border-radius: 10px; padding: 10px 12px; background: var(--surface); display: grid; gap: 3px }
+.fgroup b { font-size: 17px }
+.dotc { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle }
+.ftl-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; align-items: center }
+.ftl-legend > span { display: inline-flex; align-items: center; gap: 7px }
+.ftl-legend .sep { width: 1px; height: 16px; background: var(--line) }
+.lg { position: relative; display: inline-block; --cc: var(--fg) } .lg.m-e { transform: rotate(45deg) }
+.lg-bar { display: inline-block; width: 26px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 40%, transparent) }
+.lg-tr { display: inline-block; width: 26px; border-top: 2px dashed var(--fg) }
+.ftl { --lab: 270px; --dat: 280px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px }
+.ftl-in { min-width: 980px; position: relative }
+.ftl-head, .ftl-row { display: grid; grid-template-columns: var(--lab) 1fr var(--dat) }
+.ftl-head { border-bottom: 2px solid var(--fg); background: var(--surface) }
+.ftl-hl { padding: 0 12px 8px; align-self: end }
+.ftl-months { position: relative; height: 52px }
+.ftl-months span { position: absolute; top: 0; height: 26px; border-left: 1px solid var(--fg); padding: 5px 7px 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; overflow: hidden; white-space: nowrap }
+.ftl-months span.alt { background: var(--surface2) }
+.ftl-hoy { position: absolute; bottom: 5px; transform: translateX(-50%); background: var(--accent); color: var(--bg); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; z-index: 2 }
+.ftl-dh { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0 10px 8px; border-left: 1px solid var(--line) }
+.ftl-body { position: relative }
+.ftl-bg { position: absolute; top: 0; bottom: 0; left: var(--lab); right: var(--dat); pointer-events: none }
+.ftl-bg i { position: absolute; top: 0; bottom: 0 }
+.ftl-bg .mb { border-left: 1px solid color-mix(in srgb, var(--fg) 35%, transparent) }
+.ftl-bg .mb.alt { background: color-mix(in srgb, var(--surface2) 70%, transparent) }
+.ftl-bg .wk { border-left: 1px dashed color-mix(in srgb, var(--line) 80%, transparent) }
+.ftl-bg .today { border-left: 2px solid var(--accent); z-index: 1 }
+.ftl-g { position: relative; z-index: 2; display: flex; gap: 12px; align-items: baseline; padding: 14px 12px 7px; background: var(--surface); border-bottom: 2px solid var(--cc) }
+.ftl-g b { font-size: 15px; text-transform: uppercase; letter-spacing: .05em }
+.ftl-row { min-height: 64px; border-bottom: 1px solid var(--line) }
+.ftl-lab { position: relative; z-index: 2; display: grid; gap: 3px; align-content: center; padding: 8px 10px 8px 12px; border-left: 5px solid var(--cc); background: var(--surface) }
+.ftl-lab .fedit { padding: 1px 8px; font-size: 11px }
+.ftl-track { position: relative }
+.ftl-prod { position: absolute; top: 50%; height: 14px; margin-top: -7px; background: color-mix(in srgb, var(--cc) 55%, transparent); border: 1px solid var(--cc); border-radius: 3px; box-sizing: border-box }
+.ftl-tr { position: absolute; top: 50%; height: 0; border-top: 3px dashed var(--cc) }
+.ftl-m, .lg.m-c, .lg.m-p, .lg.m-e { z-index: 3 }
+.ftl-m { position: absolute; top: 50%; transform: translate(-50%, -50%) }
+.m-c { width: 13px; height: 13px; border-radius: 50%; background: var(--surface); border: 3px solid var(--cc); box-sizing: border-box }
+.m-p { width: 7px; height: 34px; background: var(--cc); border-radius: 2px; box-shadow: 0 0 0 2px var(--surface) }
+.lg.m-p { height: 18px }
+.m-e { width: 15px; height: 15px; background: var(--cc); border-radius: 2px; box-shadow: 0 0 0 2px var(--surface) }
+.ftl-m.m-e { transform: translate(-50%, -50%) rotate(45deg) }
+.ftl-out { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--cc); z-index: 3 }
+.ftl-dat { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: center; padding: 0 10px; background: var(--surface); border-left: 1px solid var(--line) }
+.ftl-dat span { font-size: 12px; white-space: nowrap } .ftl-dat .p { font-weight: 700; color: color-mix(in srgb, var(--cc) 65%, var(--fg)) } .ftl-dat .est { opacity: .75 }
+.lock { font-size: 11px }
+@media (max-width: 760px) { .ffil { grid-template-columns: 1fr } .ftl { --lab: 200px; --dat: 250px } }
 </style>
 
 <div class="app">
@@ -584,7 +646,7 @@ table.pk tr.pk-ok td { opacity: .6 }
       <div class="label" style="margin-bottom:6px">Perfil de negocio</div>
       <div class="profiles" role="group" aria-label="Perfil de negocio">
         <button data-act="profile" data-id="atila" id="pf-atila">Atila Argentina</button>
-        <button data-act="profile" data-id="europa" id="pf-europa">Padel Europa</button>
+        <button data-act="profile" data-id="fabrica" id="pf-fabrica">Fábrica</button>
       </div>
     </div>
     <div>
@@ -798,6 +860,7 @@ async function loadAll() {
   const b = await api('bootstrap');
   USERS = b.users; UI.userId = b.me.id;
   S = b.state;
+  if (b.fabrica) { FAB.atila = b.fabrica.atila || []; FAB.compromisos = b.fabrica.compromisos || []; }
   if (b.me.rol !== 'cliente' && !S.models.length && (b.me.rol === 'superadmin' || b.me.negocios.includes('atila'))) { const seeded = seed(); markSaved(); S = { ...seeded, quoteSeq: 0 }; queueSync(); }
   else { migrarTipos(); markSaved(); }
   // Textos con codificación equivocada y proyectos del formato anterior se corrigen y, si es equipo de Atila, se guardan.
@@ -865,7 +928,8 @@ migrarTipos();
 const save = () => { if (API.on) { queueSync(); return true; } try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('No se pudo guardar: el navegador no tiene espacio. Usa archivos más livianos.'); return false; } };
 
 const UI = { profile: 'atila', view: 'bandeja', dealFilter: 'activos', deal: null, closing: false, newDeal: false, project: 'p1',
-  cal: TODAY.slice(0, 7), calProject: '', mapProv: '', projOpen: false, cfg: null };
+  cal: TODAY.slice(0, 7), calProject: '', mapProv: '', projOpen: false, cfg: null,
+  fabVer: 'cliente', fabOffCli: [], fabOffPais: [], fabRango: 'semestre', fabEnt: false, fabEdit: null, fabDel: null };
 try { const u = JSON.parse(localStorage.getItem(KEY + '-ui') || '{}'); if (u.view) UI.view = ['calendario', 'mapa'].includes(u.view) ? 'agenda' : u.view === 'configurador' ? 'bandeja' : u.view; if (u.profile) UI.profile = u.profile; } catch (e) {}
 const saveUI = () => { try { localStorage.setItem(KEY + '-ui', JSON.stringify({ view: UI.view, profile: UI.profile })); } catch (e) {} };
 // Fondo elegido por el usuario (negro o blanco); sin elección se sigue el tema del sistema.
@@ -1609,8 +1673,11 @@ const icon = d => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" s
 // Maqueta: usuarios y sesión viven en este navegador. En la versión real la autenticación va en el backend .NET
 // (contraseñas con hash en Neon y sesión emitida por el servidor).
 const UKEY = 'atila-maqueta-usuarios-v1';
-const NEGOCIOS = { atila: 'Atila Argentina', europa: 'Padel Europa' };
-const ROLES = { superadmin: 'Super administrador', usuario: 'Usuario' };
+const NEGOCIOS = { atila: 'Atila Argentina', fabrica: 'Fábrica' };
+const NEG_EQUIPO = { atila: 'Atila Argentina' }; // negocios que se asignan a usuarios del equipo; Fábrica tiene su propio rol
+const ROLES = { superadmin: 'Super administrador', usuario: 'Usuario', fabrica: 'Super administrador de Fábrica' };
+// Fábrica reemplaza al antiguo perfil «Padel Europa»: los accesos guardados con «europa» pasan a «fabrica».
+function normUsers() { USERS.forEach(u => { u.negocios = u.rol === 'fabrica' ? ['fabrica'] : [...new Set((u.negocios || []).map(n => n === 'europa' ? 'fabrica' : n))]; }); }
 let USERS = [];
 async function hashPw(usuario, pw) {
   const txt = 'atila-maqueta|' + usuario.trim().toLowerCase() + '|' + pw;
@@ -1631,8 +1698,8 @@ async function flushAll() { clearTimeout(syncT); await usersSync; await syncing;
 async function initUsers() {
   try { USERS = JSON.parse(localStorage.getItem(UKEY)) || []; } catch (e) { USERS = []; }
   if (!USERS.length) {
-    const base = [['admin', 'Super administrador', 'Admin2026!', 'superadmin', ['atila', 'europa']],
-      ['atila', 'Equipo Atila', 'Atila2026!', 'usuario', ['atila']], ['europa', 'Equipo Europa', 'Europa2026!', 'usuario', ['europa']]];
+    const base = [['admin', 'Super administrador', 'Admin2026!', 'superadmin', ['atila', 'fabrica']],
+      ['atila', 'Equipo Atila', 'Atila2026!', 'usuario', ['atila']], ['fabrica', 'Equipo Fábrica', 'Fabrica2026!', 'fabrica', ['fabrica']]];
     for (const [usuario, nombre, pw, rol, negocios] of base) USERS.push({ id: uid('u'), usuario, nombre, rol, negocios, activo: true, hash: await hashPw(usuario, pw) });
     saveUsers();
   }
@@ -1645,7 +1712,7 @@ const isSuper = () => me()?.rol === 'superadmin';
 const canEditCancha = () => !!me() && (isSuper() || (me().rol === 'usuario' && !!me().editarCanchas));
 const canDelProj = () => !!me() && (isSuper() || (me().rol === 'usuario' && !!me().eliminarProyectos));
 const nomCmp = t => String(t || '').toLowerCase().replace(/[—–-]/g, '-').replace(/\s+/g, ' ').trim();
-const canSee = neg => !!me() && (isSuper() || me().negocios.includes(neg));
+const canSee = neg => !!me() && (isSuper() || (neg === 'fabrica' ? me().rol === 'fabrica' : me().rol !== 'fabrica' && me().negocios.includes(neg)));
 const allowedNegocios = () => Object.keys(NEGOCIOS).filter(canSee);
 const activeSupers = () => USERS.filter(u => u.rol === 'superadmin' && u.activo);
 function setSession(id) {
@@ -1657,7 +1724,7 @@ const who = () => me() ? ` (${me().nombre})` : '';
 function vLogin() {
   return `<div class="login"><form class="panel login-card" data-form="login" autocomplete="on">
     <div class="pb" style="display:grid;gap:16px">
-      <div><span class="label">Plataforma de gestión</span><h1 style="margin-top:6px">Ingresar</h1><p class="muted small" style="margin:6px 0 0">Equipo ATILA y Padel Europa con su usuario · clientes con su correo</p></div>
+      <div><span class="label">Plataforma de gestión</span><h1 style="margin-top:6px">Ingresar</h1><p class="muted small" style="margin:6px 0 0">Equipo ATILA y Fábrica con su usuario · clientes con su correo</p></div>
       <label class="field"><span>Usuario o correo</span><input type="text" id="lg-usuario" name="usuario" autocomplete="username" required autofocus></label>
       <label class="field"><span>Contraseña</span><input type="password" id="lg-clave" name="clave" autocomplete="current-password" required></label>
       ${UI.loginError ? `<p class="st-bad small" role="alert" style="margin:0">${esc(UI.loginError)}</p>` : ''}
@@ -1720,32 +1787,33 @@ function vSesiones() {
     ${list.length > 500 ? `<p class="small muted" style="padding:8px 12px">Se muestran los 500 ingresos más recientes de ${list.length}.</p>` : ''}</div>` : ''}`;
 }
 function vUsuarios() {
-  const negChecks = (u, dis) => Object.entries(NEGOCIOS).map(([k, n]) => `<label class="check small"><input type="checkbox" id="un-${u.id}-${k}" data-field="u-neg" data-id="${u.id}" data-neg="${k}" ${u.rol === 'superadmin' || u.negocios.includes(k) ? 'checked' : ''} ${dis || u.rol === 'superadmin' ? 'disabled' : ''}> ${n}</label>`).join('');
-  return `<div class="head"><div><h1>Usuarios y <em>permisos</em></h1><p>Crea usuarios y define a qué negocios y a qué módulos accede cada uno, con un perfil de acceso (Gerencia, Comercial, Operaciones, Solo seguimiento) o marcando los módulos uno a uno. El super administrador ve todo y es el único que da y quita permisos.</p></div>
+  const fab = me().rol === 'fabrica', ROL_OPC = fab ? { fabrica: ROLES.fabrica } : ROLES;
+  const negChecks = (u, dis) => Object.entries(NEG_EQUIPO).map(([k, n]) => `<label class="check small"><input type="checkbox" id="un-${u.id}-${k}" data-field="u-neg" data-id="${u.id}" data-neg="${k}" ${u.rol === 'superadmin' || u.negocios.includes(k) ? 'checked' : ''} ${dis || u.rol === 'superadmin' ? 'disabled' : ''}> ${n}</label>`).join('');
+  return `<div class="head"><div><h1>${fab ? 'Usuarios de <em>Fábrica</em>' : 'Usuarios y <em>permisos</em>'}</h1>${fab ? '<p>Crea y administra los super administradores de Fábrica. Solo ven el panel de control de Fábrica; nada de Atila.</p>' : ''}<p${fab ? ' hidden' : ''}>Crea usuarios y define a qué negocios y a qué módulos accede cada uno, con un perfil de acceso (Gerencia, Comercial, Operaciones, Solo seguimiento) o marcando los módulos uno a uno. El super administrador ve todo y es el único que da y quita permisos.</p></div>
     <button class="btn primary" data-act="newuser">+ Nuevo usuario</button></div>
-  ${UI.newUser ? `<form class="panel" data-form="newuser"><div class="ph"><h2>Nuevo usuario</h2><button type="button" class="btn ghost sm" data-act="newuser">Cancelar</button></div>
+  ${UI.newUser ? `<form class="panel${fab ? ' nu-fab' : ''}" data-form="newuser"><div class="ph"><h2>Nuevo usuario</h2><button type="button" class="btn ghost sm" data-act="newuser">Cancelar</button></div>
     <div class="pb form">
       <label class="field"><span>Usuario (para ingresar)</span><input type="text" id="nu-usuario" name="usuario" autocomplete="off" required pattern="[A-Za-z0-9._\\-]{3,}" title="Mínimo 3 caracteres: letras, números, punto, guion"></label>
       <label class="field"><span>Nombre</span><input type="text" id="nu-nombre" name="nombre" required></label>
       <label class="field"><span>Contraseña inicial (mínimo 8)</span><input type="password" id="nu-clave" name="clave" minlength="8" autocomplete="new-password" required></label>
-      <label class="field"><span>Rol</span><select id="nu-rol" name="rol">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === 'usuario' ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <div class="field full"><span>Perfil de acceso (módulos que verá)</span><div class="row">
+      <label class="field"><span>Rol</span><select id="nu-rol" name="rol">${Object.entries(ROL_OPC).map(([k, v]) => `<option value="${k}" ${k === (fab ? 'fabrica' : 'usuario') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <div class="field full nu-x"><span>Perfil de acceso (módulos que verá)</span><div class="row">
         ${Object.entries(PERFILES).map(([k, p]) => `<button type="button" class="btn sm" data-act="nu-perfil" data-id="${k}">${p.nombre}</button>`).join('')}</div>
         <div class="row" id="nu-mods">${Object.entries(MODULOS).map(([k, n]) => `<label class="check small"><input type="checkbox" id="nu-mod-${k}" name="mod_${k}" checked> ${n}</label>`).join('')}</div>
         <span class="muted small">El super administrador siempre ve todos los módulos y administra usuarios y permisos.</span></div>
-      <div class="field full"><span>Negocios a los que accede</span><div style="display:flex;gap:16px;flex-wrap:wrap">${Object.entries(NEGOCIOS).map(([k, n]) => `<label class="check"><input type="checkbox" id="nu-neg-${k}" name="neg_${k}"> ${n}</label>`).join('')}</div></div>
+      <div class="field full nu-x"><span>Negocios a los que accede</span><div style="display:flex;gap:16px;flex-wrap:wrap">${Object.entries(NEG_EQUIPO).map(([k, n]) => `<label class="check"><input type="checkbox" id="nu-neg-${k}" name="neg_${k}"> ${n}</label>`).join('')}</div></div>
       ${UI.formError ? `<p class="st-bad small full" role="alert" style="margin:0">${esc(UI.formError)}</p>` : ''}
       <div class="full"><button class="btn primary">Crear usuario</button></div>
     </div></form>` : ''}
   <div class="panel tablewrap"><table class="models users"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Negocios</th><th>Módulos</th><th>Permisos especiales</th><th>Activo</th><th></th></tr></thead><tbody>
-  ${USERS.filter(u => u.rol !== 'cliente').map(u => { const self = u.id === me().id;
+  ${USERS.filter(u => fab ? u.rol === 'fabrica' : u.rol !== 'cliente').map(u => { const self = u.id === me().id;
     return `<tr><td class="mono">${esc(u.usuario)}${self ? ' <span class="muted small">(tú)</span>' : ''}</td><td>${esc(u.nombre)}</td>
-    <td><select id="ur-${u.id}" data-field="u-rol" data-id="${u.id}" ${self ? 'disabled' : ''} aria-label="Rol de ${esc(u.usuario)}">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
-    <td><div style="display:grid;gap:4px">${negChecks(u, false)}${u.rol === 'superadmin' ? '<span class="muted small">Acceso total</span>' : ''}</div></td>
-    <td>${u.rol === 'superadmin' ? '<span class="muted small">Todos los módulos</span>' : `<div style="display:grid;gap:4px">
+    <td><select id="ur-${u.id}" data-field="u-rol" data-id="${u.id}" ${self ? 'disabled' : ''} aria-label="Rol de ${esc(u.usuario)}">${Object.entries(ROL_OPC).map(([k, v]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+    <td><div style="display:grid;gap:4px">${u.rol === 'fabrica' ? '<span class="small">Fábrica · solo el panel</span>' : negChecks(u, false)}${u.rol === 'superadmin' ? '<span class="muted small">Acceso total</span>' : ''}</div></td>
+    <td>${u.rol === 'fabrica' ? '<span class="muted small">Panel de control de Fábrica</span>' : u.rol === 'superadmin' ? '<span class="muted small">Todos los módulos</span>' : `<div style="display:grid;gap:4px">
       <select id="up-${u.id}" data-field="u-perfil" data-id="${u.id}" aria-label="Perfil de acceso de ${esc(u.usuario)}">${Object.entries(PERFILES).map(([k, p]) => `<option value="${k}" ${perfilDe(userModulos(u)) === k ? 'selected' : ''}>${p.nombre}</option>`).join('')}<option value="personalizado" ${perfilDe(userModulos(u)) === 'personalizado' ? 'selected' : ''} disabled>Personalizado</option></select>
       ${Object.entries(MODULOS).map(([k, n]) => `<label class="check small"><input type="checkbox" id="um-${u.id}-${k}" data-field="u-mod" data-id="${u.id}" data-mod="${k}" ${userModulos(u).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>`}</td>
-    <td>${u.rol === 'superadmin' ? '<span class="muted small">Todos, siempre</span>' : `<div style="display:grid;gap:4px"><label class="check small"><input type="checkbox" id="ud-${u.id}" data-field="u-delproj" data-id="${u.id}" ${u.eliminarProyectos ? 'checked' : ''}> Eliminar proyectos</label>
+    <td>${u.rol === 'fabrica' ? '<span class="muted small">—</span>' : u.rol === 'superadmin' ? '<span class="muted small">Todos, siempre</span>' : `<div style="display:grid;gap:4px"><label class="check small"><input type="checkbox" id="ud-${u.id}" data-field="u-delproj" data-id="${u.id}" ${u.eliminarProyectos ? 'checked' : ''}> Eliminar proyectos</label>
       <label class="check small"><input type="checkbox" id="ue-${u.id}" data-field="u-editcancha" data-id="${u.id}" ${u.editarCanchas ? 'checked' : ''}> Editar proyectos y canchas</label></div>`}</td>
     <td><input type="checkbox" id="ua-${u.id}" data-field="u-activo" data-id="${u.id}" ${u.activo ? 'checked' : ''} ${self ? 'disabled' : ''} aria-label="Activo"></td>
     <td><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
@@ -1760,8 +1828,8 @@ function vUsuarios() {
 
 function renderNav() {
   $('#pf-atila').setAttribute('aria-pressed', UI.profile === 'atila');
-  $('#pf-europa').setAttribute('aria-pressed', UI.profile === 'europa');
-  $('#pf-atila').hidden = !canSee('atila'); $('#pf-europa').hidden = !canSee('europa');
+  $('#pf-fabrica').setAttribute('aria-pressed', UI.profile === 'fabrica');
+  $('#pf-atila').hidden = !canSee('atila'); $('#pf-fabrica').hidden = !canSee('fabrica');
   $('#profileBox').hidden = allowedNegocios().length < 2;
   $('#resetBtn').hidden = !isSuper();
   document.querySelector('.side-foot').hidden = me().rol === 'cliente';
@@ -1779,9 +1847,11 @@ function renderNav() {
     $('#nav').innerHTML = PORTAL_VIEWS.map(v => `<button data-act="view" data-id="${v.id}" ${UI.view === v.id ? 'aria-current="page"' : ''}>${icon(v.icon)}<span class="nl">${v.name}</span>${v.id === 'p-cotizaciones' && nq ? `<span class="count">${nq}</span>` : v.id === 'p-solicitudes' ? `<span class="count">${myDeals().length}</span>` : ''}</button>`).join('');
     return;
   }
-  $('#brandName').textContent = UI.profile === 'atila' ? 'Atila' : 'Padel Europa';
-  $('#brandSub').textContent = UI.profile === 'atila' ? 'Gestión de entregas · Argentina' : 'Perfil en preparación';
-  if (UI.profile !== 'atila') { $('#nav').innerHTML = `<button data-act="view" data-id="inicio" ${['usuarios', 'clave'].includes(UI.view) ? '' : 'aria-current="page"'}>${icon('M3 12l9-8 9 8M5 10v10h14V10')}Inicio</button>${adminItem}`; return; }
+  $('#brandName').textContent = UI.profile === 'atila' ? 'Atila' : 'Fábrica';
+  $('#brandSub').textContent = UI.profile === 'atila' ? 'Gestión de entregas · Argentina' : 'Compromisos de entrega';
+  if (UI.profile !== 'atila') {
+    const fabUsers = u.rol === 'fabrica' ? `<button data-act="view" data-id="usuarios" ${UI.view === 'usuarios' ? 'aria-current="page"' : ''}>${icon('M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0')}Usuarios de Fábrica</button>` : '';
+    $('#nav').innerHTML = `<button data-act="view" data-id="inicio" ${['usuarios', 'sesiones', 'clave'].includes(UI.view) ? '' : 'aria-current="page"'}>${icon('M4 20V10l5 3V10l5 3V4h6v16z')}Panel de control</button>${fabUsers}${adminItem}`; return; }
   const active = S.deals.filter(d => !['cerrada', 'perdida'].includes(d.etapa)).length, nuevas = S.deals.filter(d => d.portal && !d.aceptada).length;
   const nAbiertos = S.projects.filter(p => !isClosed(p)).length;
   $('#nav').innerHTML = VIEWS_ATILA.filter(v => canModule(v.id)).map(v => `<button data-act="view" data-id="${v.id}" ${UI.view === v.id ? 'aria-current="page"' : ''}>${icon(v.icon)}<span class="nl">${v.name}</span>${
@@ -1800,6 +1870,7 @@ function vCotPublica() {
 function render() {
   const m = $('#main');
   if (UI.publicCot) { document.body.classList.add('no-session'); document.documentElement.dataset.brand = 'atila'; m.innerHTML = vCotPublica(); return; }
+  normUsers();
   document.body.classList.toggle('no-session', !me());
   if (!me()) { document.documentElement.dataset.brand = ''; m.innerHTML = vLogin(); return; }
   const neg = allowedNegocios();
@@ -1811,7 +1882,7 @@ function render() {
   }
   if (!neg.length) { document.documentElement.dataset.brand = ''; m.innerHTML = `<div class="login"><div class="panel login-card"><div class="pb" style="display:grid;gap:12px"><h2>Sin negocios asignados</h2><p class="muted" style="margin:0">Tu usuario no tiene acceso a ningún negocio. Pide al super administrador que te asigne Atila Argentina o Padel Europa.</p><div><button class="btn" data-act="logout">Salir</button></div></div></div></div>`; return; }
   if (!neg.includes(UI.profile)) UI.profile = neg[0];
-  if ((UI.view === 'usuarios' && !isSuper()) || UI.view === 'configurador' || UI.view.startsWith('p-')) UI.view = 'bandeja';
+  if ((UI.view === 'usuarios' && !isSuper() && me().rol !== 'fabrica') || UI.view === 'configurador' || UI.view.startsWith('p-')) UI.view = 'bandeja';
   if (UI.profile === 'atila' && MODULOS[UI.view] && !canModule(UI.view)) UI.view = firstView();
   if (UI.view === 'sin-modulos' && firstView() !== 'sin-modulos') UI.view = firstView();
   document.documentElement.dataset.brand = UI.profile;
@@ -1820,8 +1891,8 @@ function render() {
   if (UI.view === 'sesiones' && isSuper()) { m.innerHTML = vSesiones(); return; }
   if (UI.view === 'clave') { m.innerHTML = vClave(); return; }
   if (UI.view === 'sin-modulos' && UI.profile === 'atila') { m.innerHTML = `<div class="panel"><div class="empty"><b style="color:var(--fg)">Sin módulos asignados</b><span>Tu usuario no tiene acceso a ningún módulo. Pide al super administrador que te asigne los que necesitas.</span></div></div>`; return; }
+  if (UI.profile === 'fabrica') { m.innerHTML = vFabrica(); return; }
   if (UI.view === 'clientes') { m.innerHTML = vClientes(); return; }
-  if (UI.profile === 'europa') { m.innerHTML = vEuropa(); return; }
   m.innerHTML = ({ bandeja: vBandeja, proyectos: vProyectos, agenda: vAgenda, modelos: vModelos }[UI.view] || vBandeja)();
   afterRender();
 }
@@ -1831,10 +1902,144 @@ function afterRender() {
   const cv = $('#dz-amortcv'); if (cv && UI.dz) paintAmort(cv, UI.dz.amort.hex, amortLogo(UI.dz));
 }
 
-function vEuropa() {
-  return `<div class="head"><div><h1>Padel Europa</h1><p>Este perfil ya está separado del de Atila Argentina: tiene su propia navegación y sus propios datos. Sus módulos se definirán en la próxima etapa.</p></div></div>
-  <div class="panel"><div class="empty">${icon('M3 12l9-8 9 8M5 10v10h14V10')}<b style="color:var(--fg)">Sin módulos configurados</b><span>Cuando definas qué necesitas gestionar en Europa, aparecerán aquí.</span>
-  <button class="btn" data-act="profile" data-id="atila">Ir a Atila Argentina</button></div></div>`;
+/* ===================== Fábrica ===================== */
+// Panel de control de la Fábrica: compromisos de entrega por cliente y por país. Lo que viene de Atila se arma desde sus
+// proyectos (en el servidor, con la misma regla que fabDeAtila) y es de solo lectura; los demás clientes los carga la Fábrica.
+const INSUMOS = { ambos: 'Cristales y arena', cristales: 'Solo cristales', arena: 'Solo arena', ninguno: 'Sin cristales ni arena' };
+const insumosTxt = k => INSUMOS[k] || 'Por definir';
+function insumosBadges(k) {
+  if (!INSUMOS[k]) return '<span class="ins ins-nd">Cristales / arena por definir</span>';
+  if (k === 'ninguno') return '<span class="ins ins-no">Sin cristales ni arena</span>';
+  return `${k !== 'arena' ? '<span class="ins ins-c">Cristales</span>' : ''}${k !== 'cristales' ? '<span class="ins ins-a">Arena</span>' : ''}`;
+}
+const FAB_KEY = 'atila-maqueta-fabrica-v1', FAB = { atila: [], compromisos: [], cargado: false };
+const canFab = () => !!me() && (isSuper() || me().rol === 'fabrica');
+const fabSum = l => l.reduce((a, x) => a + (+x.canchas || 0), 0), fabPl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+function fabDeAtila(p) {
+  const f = k => (p.etapas || []).find(e => e.key === k) || {};
+  return { id: 'atila-' + p.id, origen: 'atila', cliente: 'Atila', pais: p.prov === 'Uruguay' ? 'Uruguay' : 'Argentina',
+    lugar: String(p.ubicExcel || p.ciudad || p.nombre || '').replace(/\s+-\s+[^-]+$/, ''), club: p.cliente || p.nombre || '', canchas: +p.canchas || 0,
+    insumos: p.insumos || '', constr: f('construccion').inicio || '', partida: f('salida').inicio || '', entrega: f('entrega').inicio || '',
+    real: { constr: !!f('construccion').real, partida: !!f('salida').real, entrega: !!f('entrega').real } };
+}
+// Maqueta: compromisos de ejemplo de otros clientes, guardados en este navegador.
+function fabSeed() {
+  const d = n => addDays(TODAY, n);
+  return [{ id: 'c-ej1', cliente: 'Padel Europa', pais: 'España', lugar: 'Madrid', club: 'Club Las Rozas', canchas: 4, insumos: 'ambos', constr: d(-10), partida: d(25), entrega: d(55), nota: '' },
+    { id: 'c-ej2', cliente: 'Padel Europa', pais: 'Portugal', lugar: 'Lisboa', club: 'Lisboa Padel Center', canchas: 2, insumos: 'cristales', constr: d(20), partida: d(48), entrega: d(80), nota: '' },
+    { id: 'c-ej3', cliente: 'Pádel Chile', pais: 'Chile', lugar: 'Santiago', club: 'Vitacura Pádel', canchas: 3, insumos: 'arena', constr: d(5), partida: d(30), entrega: d(36), nota: '' },
+    { id: 'c-ej4', cliente: 'Pádel Chile', pais: 'Chile', lugar: 'Viña del Mar', club: 'Club Reñaca', canchas: 2, insumos: 'ninguno', constr: d(35), partida: d(60), entrega: d(66), nota: '' }];
+}
+const fabSaveLocal = () => { try { localStorage.setItem(FAB_KEY, JSON.stringify(FAB.compromisos)); } catch (e) {} };
+function fabItems() {
+  if (!API.on && !FAB.cargado) {
+    FAB.cargado = true;
+    try { const x = JSON.parse(localStorage.getItem(FAB_KEY)); if (Array.isArray(x)) FAB.compromisos = x; else { FAB.compromisos = fabSeed(); fabSaveLocal(); } } catch (e) { FAB.compromisos = fabSeed(); }
+  }
+  // el super administrador tiene los proyectos de Atila cargados y los ve al día; Fábrica recibe la proyección del servidor
+  const atila = S.projects && S.projects.length ? S.projects.map(fabDeAtila) : FAB.atila;
+  return [...atila, ...FAB.compromisos.map(c => ({ ...c, origen: 'manual' }))];
+}
+async function fabGuardar(upserts, deletes) {
+  if (!API.on) { fabSaveLocal(); return true; }
+  try {
+    const r = await api('fabrica', { upserts, deletes }, 'PUT'); FAB.atila = r.atila || FAB.atila; FAB.compromisos = r.compromisos || [];
+    if (r.errors && r.errors.length) { toast(r.errors.join(' ')); render(); return false; }
+    return true;
+  } catch (e) { toast(e.message); render(); return false; }
+}
+const FAB_COLORS = ['#41d7a7', '#8b6cf0', '#e9a23b', '#3b9bea', '#e5566d', '#c08bd9', '#7cc243', '#f07c3e'];
+const fabOrdCli = (a, b) => a === 'Atila' ? -1 : b === 'Atila' ? 1 : a.localeCompare(b);
+const fabColor = (cli, all) => { const n = [...new Set(all.map(x => x.cliente))].sort(fabOrdCli), i = n.indexOf(cli); return FAB_COLORS[Math.max(0, i) % FAB_COLORS.length]; };
+
+function vFabrica() {
+  const all = fabItems(), col = c => fabColor(c, all), ver = UI.fabVer || 'cliente';
+  const vis = all.filter(x => UI.fabEnt || !x.entrega || x.entrega >= TODAY);
+  const clientes = [...new Set(all.map(x => x.cliente))].sort(fabOrdCli), paises = [...new Set(all.map(x => x.pais))].sort((a, b) => a.localeCompare(b));
+  const items = vis.filter(x => !UI.fabOffCli.includes(x.cliente) && !UI.fabOffPais.includes(x.pais)).sort((a, b) => (a.partida || '9999').localeCompare(b.partida || '9999'));
+  const prox = k => items.filter(x => x[k] && x[k] >= TODAY).sort((a, b) => a[k].localeCompare(b[k]))[0], pP = prox('partida'), pE = prox('entrega');
+  const conC = items.filter(x => x.insumos === 'ambos' || x.insumos === 'cristales'), conA = items.filter(x => x.insumos === 'ambos' || x.insumos === 'arena'), sinD = items.filter(x => !INSUMOS[x.insumos]);
+  const chip = (tipo, v, color) => { const off = (tipo === 'cli' ? UI.fabOffCli : UI.fabOffPais).includes(v), n = vis.filter(x => (tipo === 'cli' ? x.cliente : x.pais) === v);
+    return `<button type="button" class="fchip" data-act="fab-toggle" data-id="${tipo}|${esc(v)}" aria-pressed="${!off}" title="${off ? 'Agregar' : 'Quitar'} ${esc(v)}">${color ? `<i style="background:${color}"></i>` : ''}${esc(v)}<span>${fabPl(fabSum(n), 'cancha', 'canchas')}</span></button>`; };
+  const todoNada = t => `<button type="button" class="btn ghost sm" data-act="fab-all" data-id="${t}">Todos</button><button type="button" class="btn ghost sm" data-act="fab-none" data-id="${t}">Ninguno</button>`;
+  const kpis = [['Compromisos', items.length, `${fabPl(fabSum(items), 'cancha', 'canchas')} en total`],
+    ['Próxima partida', pP ? fmt(pP.partida) : '—', pP ? `${esc(pP.lugar)} · ${esc(pP.cliente)}` : 'sin partidas pendientes'],
+    ['Próxima entrega', pE ? fmt(pE.entrega) : '—', pE ? `${esc(pE.lugar)} · ${esc(pE.cliente)}` : 'sin entregas pendientes'],
+    ['Con cristales', fabSum(conC), `canchas · ${fabPl(conC.length, 'compromiso', 'compromisos')}`],
+    ['Con arena', fabSum(conA), `canchas · ${fabPl(conA.length, 'compromiso', 'compromisos')}`],
+    ['Por definir', fabSum(sinD), 'canchas sin definir cristales ni arena']];
+  const gkey = x => ver === 'cliente' ? x.cliente : x.pais;
+  const grupos = ver === 'todos' ? [] : [...new Set(items.map(gkey))].sort(ver === 'cliente' ? fabOrdCli : (a, b) => a.localeCompare(b)).map(g => ({ g, l: items.filter(x => gkey(x) === g) }));
+  const editando = UI.fabEdit && canFab() ? fabForm(UI.fabEdit === 'new' ? null : FAB.compromisos.find(c => c.id === UI.fabEdit), clientes, paises) : '';
+  return `<div class="head"><div><h1>Fábrica · <em>panel de control</em></h1><p>Compromisos de entrega de canchas por cliente y por país: inicio de construcción, partida y entrega en el lugar. Lo que viene de Atila se alimenta solo desde su plataforma y no se puede modificar aquí.</p></div>
+    ${canFab() ? '<button class="btn primary" data-act="fab-new">+ Nuevo compromiso</button>' : ''}</div>
+  ${editando}
+  <div class="panel"><div class="pb ffil">
+    <span class="label">Ver</span><div><div class="tl-seg" role="group" aria-label="Cómo agrupar" style="display:inline-flex">${[['cliente', 'Por cliente'], ['pais', 'Por país'], ['todos', 'Todos juntos']].map(([k, t]) => `<button data-act="fab-ver" data-id="${k}" aria-pressed="${ver === k}">${t}</button>`).join('')}</div></div>
+    <span class="label">Clientes</span><div class="fchips">${clientes.map(c => chip('cli', c, col(c))).join('')}${todoNada('cli')}</div>
+    <span class="label">Países</span><div class="fchips">${paises.map(x => chip('pais', x)).join('')}${todoNada('pais')}</div>
+    <span></span><label class="check small"><input type="checkbox" data-field="fab-ent" id="fab-ent" ${UI.fabEnt ? 'checked' : ''}> Mostrar también lo ya entregado</label>
+  </div></div>
+  <div class="kpis">${kpis.map(([n, v, sub]) => `<div class="kpi"><span class="label">${n}</span><b>${v}</b><span class="small muted">${sub}</span></div>`).join('')}</div>
+  ${grupos.length > 1 ? `<div class="fgroups">${grupos.map(({ g, l }) => { const pp = l.filter(x => x.partida && x.partida >= TODAY).sort((a, b) => a.partida.localeCompare(b.partida))[0];
+    return `<div class="fgroup" style="--cc:${ver === 'cliente' ? col(g) : 'var(--accent)'}"><span class="label">${ver === 'cliente' ? 'Cliente' : 'País'}</span><b>${esc(g)}</b><span class="small">${fabPl(l.length, 'compromiso', 'compromisos')} · ${fabPl(fabSum(l), 'cancha', 'canchas')}</span><span class="small muted">${pp ? `Próxima partida ${fmt(pp.partida)} · ${esc(pp.lugar)}` : 'Sin partidas pendientes'}</span></div>`; }).join('')}</div>` : ''}
+  <div class="panel"><div class="ph"><h3>Línea de tiempo · ${ver === 'cliente' ? 'por cliente' : ver === 'pais' ? 'por país' : 'todos juntos'}</h3>
+    <div class="tl-seg" role="group" aria-label="Rango de fechas">${[['mes', 'Mes'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['anio', 'Año'], ['todo', 'Todo']].map(([k, t]) => `<button data-act="fab-rango" data-id="${k}" aria-pressed="${(UI.fabRango || 'semestre') === k}">${t}</button>`).join('')}</div></div>
+    <div class="pb" style="display:grid;gap:12px">
+      <div class="ftl-legend"><span><b class="lg m-c"></b>Inicio de construcción</span><span><i class="lg-bar"></i>Construcción</span><span><b class="lg m-p"></b>Partida de las canchas</span><span><i class="lg-tr"></i>Viaje</span><span><b class="lg m-e"></b>Entrega en el lugar</span><span class="muted">≈ fecha estimada · 🔒 viene de Atila</span>
+        ${ver !== 'cliente' ? `<span class="sep"></span>${clientes.filter(c => items.some(x => x.cliente === c)).map(c => `<span><i class="dotc" style="background:${col(c)}"></i>${esc(c)}</span>`).join('')}` : ''}</div>
+      ${fabTimeline(items, col, ver, grupos)}</div></div>`;
+}
+function fabTimeline(items, col, ver, grupos) {
+  if (!items.length) return '<div class="empty"><b style="color:var(--fg)">No hay compromisos con estos filtros</b><span>Agrega clientes o países arriba, o marca «Mostrar también lo ya entregado».</span></div>';
+  const r = UI.fabRango || 'semestre', fechas = items.flatMap(x => [x.constr, x.partida, x.entrega]).filter(Boolean).sort();
+  const finMes = iso => { const d = parse(iso); return isoOf(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
+  let a = r === 'todo' && fechas.length ? fechas[0] : addDays(TODAY, -14), b = r === 'todo' && fechas.length ? fechas[fechas.length - 1] : addDays(TODAY, { mes: 30, trimestre: 90, semestre: 180, anio: 365 }[r] || 180);
+  a = a.slice(0, 8) + '01'; b = finMes(b);
+  const span = diffDays(a, b) + 1, P = d => Math.max(0, Math.min(100, diffDays(a, d) / span * 100)), Pm = d => Math.max(0, Math.min(100, (diffDays(a, d) + 0.5) / span * 100));
+  const dentro = d => !!d && d >= a && d <= b, ancho = s => (diffDays(s, finMes(s)) + 1) / span * 100;
+  const meses = []; for (let m = parse(a); isoOf(m) <= b; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) meses.push(isoOf(m));
+  const semanas = []; if (span <= 200) { const d = parse(a); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); for (; isoOf(d) <= b; d.setDate(d.getDate() + 7)) semanas.push(isoOf(d)); }
+  const bg = meses.map((s, i) => `<i class="mb${i % 2 ? ' alt' : ''}" style="left:${P(s)}%;width:${ancho(s)}%"></i>`).join('') + semanas.map(d => `<i class="wk" style="left:${P(d)}%"></i>`).join('')
+    + (dentro(TODAY) ? `<i class="today" style="left:${Pm(TODAY)}%"></i>` : '');
+  const head = `<div class="ftl-head"><div class="ftl-hl label">${ver === 'pais' ? 'País · lugar' : 'Cliente · lugar'}</div>
+    <div class="ftl-months">${meses.map((s, i) => `<span class="${i % 2 ? 'alt' : ''}" style="left:${P(s)}%;width:${ancho(s)}%">${MESES[parse(s).getMonth()].slice(0, 3)} ${parse(s).getFullYear()}</span>`).join('')}${dentro(TODAY) ? `<b class="ftl-hoy" style="left:${Pm(TODAY)}%">Hoy ${fmt(TODAY)}</b>` : ''}</div>
+    <div class="ftl-dh"><span>Inicio constr.</span><span>Partida</span><span>Entrega</span></div></div>`;
+  const est = (x, k) => x.origen === 'atila' && !(x.real || {})[k];
+  const dt = (x, k) => x[k] ? `<span class="mono${k === 'partida' ? ' p' : ''}${est(x, k) ? ' est' : ''}" title="${est(x, k) ? 'Fecha estimada' : 'Fecha confirmada'}">${fmt(x[k])}${est(x, k) ? ' ≈' : ''}</span>` : '<span class="muted">—</span>';
+  const fila = x => {
+    const c = col(x.cliente), ds = [x.constr, x.partida, x.entrega].filter(Boolean);
+    const bar = (d1, d2, cls) => d1 && d2 && d2 >= a && d1 <= b ? `<i class="${cls}" style="left:${Pm(d1)}%;width:${Math.max(0.4, Pm(d2) - Pm(d1))}%"></i>` : '';
+    const mk = (d, cls, t) => dentro(d) ? `<b class="ftl-m ${cls}" style="left:${Pm(d)}%" title="${t}: ${fmtY(d)}"></b>` : '';
+    return `<div class="ftl-row" style="--cc:${c}"><div class="ftl-lab"${x.nota ? ` title="${esc(x.nota)}"` : ''}><span><b>${esc(x.lugar)}</b>${x.origen === 'atila' ? ' <span class="lock" title="Viene de Atila: no se puede modificar aquí">🔒</span>' : ''}</span>
+      <span class="small muted">${ver !== 'cliente' ? `<b style="color:${c}">${esc(x.cliente)}</b> · ` : ''}${x.club ? esc(x.club) + ' · ' : ''}${ver !== 'pais' ? esc(x.pais) + ' · ' : ''}${fabPl(+x.canchas || 0, 'cancha', 'canchas')}</span>
+      <span class="ins-row">${insumosBadges(x.insumos)}${x.origen === 'manual' && canFab() ? `<button class="btn ghost sm fedit" data-act="fab-edit" data-id="${esc(x.id)}">Editar</button>` : ''}</span></div>
+      <div class="ftl-track">${bar(x.constr, x.partida, 'ftl-prod')}${bar(x.partida, x.entrega, 'ftl-tr')}${mk(x.constr, 'm-c', 'Inicio de construcción')}${mk(x.partida, 'm-p', 'Partida de las canchas')}${mk(x.entrega, 'm-e', 'Entrega en el lugar')}
+        ${ds.some(d => d < a) ? '<span class="ftl-out" style="left:4px" title="Empieza antes del rango visible">◀</span>' : ''}${ds.some(d => d > b) ? '<span class="ftl-out" style="right:4px" title="Sigue después del rango visible">▶</span>' : ''}</div>
+      <div class="ftl-dat">${dt(x, 'constr')}${dt(x, 'partida')}${dt(x, 'entrega')}</div></div>`;
+  };
+  const filas = ver === 'todos' ? items.map(fila).join('') : grupos.map(({ g, l }) => `<div class="ftl-g" style="--cc:${ver === 'cliente' ? col(g) : 'var(--fg)'}"><b>${ver === 'cliente' ? `<i class="dotc" style="background:${col(g)}"></i>` : ''}${esc(g)}</b><span class="small muted">${fabPl(l.length, 'compromiso', 'compromisos')} · ${fabPl(fabSum(l), 'cancha', 'canchas')}</span></div>${l.map(fila).join('')}`).join('');
+  return `<div class="ftl"><div class="ftl-in">${head}<div class="ftl-body"><div class="ftl-bg">${bg}</div>${filas}</div></div></div>`;
+}
+function fabForm(c, clientes, paises) {
+  const v = UI.fabDraft || c || { cliente: '', pais: '', lugar: '', club: '', canchas: 1, insumos: '', constr: '', partida: '', entrega: '', nota: '' };
+  const sug = [...new Set([...paises, 'Argentina', 'Uruguay', 'Chile', 'Paraguay', 'Bolivia', 'Perú', 'Brasil', 'México', 'España', 'Portugal', 'Italia', 'Estados Unidos'])];
+  const fecha = (n, t) => `<label class="field"><span>${t}</span><input type="date" name="${n}" id="fc-${n}" value="${esc(v[n] || '')}" required></label>`;
+  return `<form class="panel" data-form="fabcomp" data-id="${c ? esc(c.id) : ''}"><div class="ph"><h3>${c ? 'Editar compromiso' : 'Nuevo compromiso de entrega'}</h3><button type="button" class="btn ghost sm" data-act="fab-cancel">Cancelar</button></div>
+    <div class="pb form">
+      <label class="field"><span>Cliente</span><input type="text" name="cliente" id="fc-cliente" list="fc-clientes" value="${esc(v.cliente)}" required autocomplete="off"><datalist id="fc-clientes">${clientes.filter(x => x !== 'Atila').map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+      <label class="field"><span>País de destino</span><input type="text" name="pais" id="fc-pais" list="fc-paises" value="${esc(v.pais)}" required autocomplete="off"><datalist id="fc-paises">${sug.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+      <label class="field"><span>Lugar (ciudad o sede)</span><input type="text" name="lugar" id="fc-lugar" value="${esc(v.lugar)}" required></label>
+      <label class="field"><span>Club / proyecto</span><input type="text" name="club" id="fc-club" value="${esc(v.club || '')}"></label>
+      <label class="field"><span>Cantidad de canchas</span><input type="number" min="1" max="999" name="canchas" id="fc-canchas" value="${+v.canchas || 1}" required></label>
+      <label class="field"><span>Cristales y arena</span><select name="insumos" id="fc-insumos"><option value="">Por definir</option>${Object.entries(INSUMOS).map(([k, n]) => `<option value="${k}" ${v.insumos === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${fecha('constr', 'Inicio de construcción')}${fecha('partida', 'Partida de las canchas')}${fecha('entrega', 'Entrega en el lugar')}
+      <label class="field full"><span>Nota (opcional)</span><input type="text" name="nota" id="fc-nota" value="${esc(v.nota || '')}"></label>
+      ${UI.formError ? `<p class="st-bad small full" role="alert" style="margin:0">${esc(UI.formError)}</p>` : ''}
+      <div class="full row"><button class="btn primary">${c ? 'Guardar cambios' : 'Crear compromiso'}</button>${!c ? '' : UI.fabDel === c.id
+        ? `<span class="small">¿Eliminar este compromiso?</span><button type="button" class="btn sm danger" data-act="fab-delok" data-id="${esc(c.id)}">Sí, eliminar</button><button type="button" class="btn sm ghost" data-act="fab-del" data-id="">No</button>`
+        : `<button type="button" class="btn ghost danger" data-act="fab-del" data-id="${esc(c.id)}">Eliminar</button>`}</div>
+    </div></form>`;
 }
 
 /* ---------- Proyectos ---------- */
@@ -2018,7 +2223,7 @@ function projectDetail(p) {
       <label class="field"><span>Para confirmar, escribe el nombre del proyecto: <b>${esc(p.nombre)}</b>${/[—–]/.test(p.nombre) ? ' (puedes escribir la raya como un guion)' : ''}</span><input type="text" name="confirma" id="dp-${p.id}" autocomplete="off" required data-field="delproj-txt" data-id="${p.id}"></label>
       <div class="row"><button class="btn primary danger" id="dp-ok" disabled>Eliminar definitivamente</button><button type="button" class="btn ghost" data-act="delproj-cancel">Cancelar</button></div>
     </div></form>`; })() : ''}
-  <div class="panel"><div class="ph"><div><h2>${esc(lugar(p))}</h2><span class="small"><b>${esc(p.nombre)}</b> · ${esc(p.cliente)} · <span class="muted">${esc(p.ciudad)}, ${esc(p.prov)} · ${esc(p.comuna)}</span></span></div><div class="row" style="gap:8px"><span class="pill ${st.cls}">${st.txt}</span>${canDelProj() && UI.delProj !== p.id ? `<button class="btn sm ghost danger" data-act="delproj" data-id="${p.id}">Eliminar proyecto</button>` : ''}</div></div>
+  <div class="panel"><div class="ph"><div><h2>${esc(lugar(p))}</h2><span class="small"><b>${esc(p.nombre)}</b> · ${esc(p.cliente)} · <span class="muted">${esc(p.ciudad)}, ${esc(p.prov)} · ${esc(p.comuna)}</span></span><div class="ins-row" style="margin-top:6px">${insumosBadges(p.insumos)}</div></div><div class="row" style="gap:8px"><span class="pill ${st.cls}">${st.txt}</span>${canDelProj() && UI.delProj !== p.id ? `<button class="btn sm ghost danger" data-act="delproj" data-id="${p.id}">Eliminar proyecto</button>` : ''}</div></div>
     <div class="pb" style="display:grid;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Línea de tiempo</h3><span class="muted small">Hoy ${fmtY(TODAY)}</span></div>${gantt(p)}</div></div>
   ${UI.editProj === p.id && canEditCancha() ? `<form class="panel" data-form="projcancha" data-id="${p.id}"><div class="ph"><h3>Editar proyecto y cancha</h3><div class="row"><button class="btn primary sm">Guardar cambios</button><button type="button" class="btn ghost sm" data-act="editcancha-cancel">Cancelar</button></div></div>
     <div class="pb" style="display:grid;gap:12px">
@@ -2030,6 +2235,7 @@ function projectDetail(p) {
         <label class="field"><span>Provincia</span><select name="prov" id="pd-prov">${PROVINCIAS.map(x => `<option ${p.prov === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
         <label class="field"><span>Ciudad / localidad</span><input type="text" name="ciudad" id="pd-ciudad" list="df-ciudades" value="${esc(p.ciudad)}" required><datalist id="df-ciudades">${CITIES.map(c => `<option value="${esc(c.ciudad)}">`).join('')}</datalist></label>
         <label class="field"><span>Comuna / partido / barrio</span><input type="text" name="comuna" id="pd-comuna" value="${esc(p.comuna || '')}"></label>
+        <label class="field"><span>Cristales y arena</span><select name="insumos" id="pd-insumos"><option value="">Por definir</option>${Object.entries(INSUMOS).map(([k, n]) => `<option value="${k}" ${p.insumos === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       </div>
       <label class="field" style="max-width:220px"><span>Instalación</span><select id="pc-instal" data-field="dz-instal">${['Outdoor', 'Indoor'].map(o => `<option ${UI.dz.instal === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>${designer()}</div></form>` : ''}
   <div class="two">
@@ -2721,6 +2927,19 @@ document.addEventListener('click', ev => {
     case 'provsel': UI.calProject = ''; UI.mapProv = UI.mapProv === id ? '' : id; if (UI.mapProv) provFocus(id); else UI.map = { z: 1, cx: MAPW / 2, cy: MAPH / 2 }; render(); break;
     case 'tlrango': UI.tlRango = id; render(); break;
     case 'kpilist': UI.kpiSel = UI.kpiSel === id ? null : id; render(); break;
+    case 'fab-ver': UI.fabVer = id; render(); break;
+    case 'fab-rango': UI.fabRango = id; render(); break;
+    case 'fab-toggle': { const i = id.indexOf('|'), val = id.slice(i + 1), k = id.slice(0, i) === 'cli' ? 'fabOffCli' : 'fabOffPais';
+      UI[k] = UI[k].includes(val) ? UI[k].filter(x => x !== val) : [...UI[k], val]; render(); break; }
+    case 'fab-all': UI[id === 'cli' ? 'fabOffCli' : 'fabOffPais'] = []; render(); break;
+    case 'fab-none': UI[id === 'cli' ? 'fabOffCli' : 'fabOffPais'] = [...new Set(fabItems().map(x => id === 'cli' ? x.cliente : x.pais))]; render(); break;
+    case 'fab-new': if (!canFab()) break; UI.fabDraft = null; UI.fabEdit = UI.fabEdit === 'new' ? null : 'new'; UI.fabDel = null; UI.formError = ''; render(); break;
+    case 'fab-edit': if (!canFab()) break; UI.fabDraft = null; UI.fabEdit = id; UI.fabDel = null; UI.formError = ''; render(); window.scrollTo(0, 0); break;
+    case 'fab-cancel': UI.fabDraft = null; UI.fabEdit = null; UI.fabDel = null; UI.formError = ''; render(); break;
+    case 'fab-del': UI.fabDel = id || null; render(); break;
+    case 'fab-delok': { if (!canFab() || !FAB.compromisos.some(x => x.id === id)) break;
+      FAB.compromisos = FAB.compromisos.filter(x => x.id !== id);
+      fabGuardar([], [id]).then(ok => { if (ok) { UI.fabEdit = null; UI.fabDel = null; render(); toast('Compromiso eliminado'); } }); break; }
   }
 });
 
@@ -2731,6 +2950,7 @@ document.addEventListener('change', ev => {
   if (ev.target.dataset.field === 'ses-u') { UI.sesF.u = ev.target.value; render(); return; }
   if (ev.target.dataset.field === 'ses-dias') { UI.sesF.dias = +ev.target.value; render(); return; }
   const t = ev.target, f = t.dataset.field; if (!f) return;
+  if (f === 'fab-ent') { UI.fabEnt = t.checked; render(); return; }
   if (f && f.startsWith('pk-') && t.dataset.k) {
     const p = project(t.dataset.id), it = p.packing.items.find(i => i.id === t.dataset.k); if (!it) return;
     if (f === 'pk-ok') it.ok = t.checked; else if (f === 'pk-cant') it.cant = Math.max(0, +t.value || 0); else it[f.slice(3) === 'pieza' ? 'pieza' : f.slice(3) === 'det' ? 'det' : 'uni'] = t.value;
@@ -2756,7 +2976,9 @@ document.addEventListener('change', ev => {
     if (f === 'u-delproj') u.eliminarProyectos = t.checked;
     if (f === 'u-editcancha') u.editarCanchas = t.checked;
     if (f === 'u-neg') u.negocios = t.checked ? [...new Set([...u.negocios, t.dataset.neg])] : u.negocios.filter(n => n !== t.dataset.neg);
-    if (f === 'u-rol') { if (u.rol === 'superadmin' && t.value !== 'superadmin' && activeSupers().length <= 1) { toast('Debe quedar al menos un super administrador activo.'); render(); return; } u.rol = t.value; }
+    if (f === 'u-rol') { if (u.rol === 'superadmin' && t.value !== 'superadmin' && activeSupers().length <= 1) { toast('Debe quedar al menos un super administrador activo.'); render(); return; } u.rol = t.value;
+      if (u.rol === 'fabrica') { u.negocios = ['fabrica']; delete u.modulos; u.eliminarProyectos = false; u.editarCanchas = false; }
+      else { u.negocios = u.negocios.filter(n => n !== 'fabrica'); if (!u.negocios.length) u.negocios = ['atila']; } }
     if (f === 'u-activo') { if (!t.checked && u.rol === 'superadmin' && activeSupers().length <= 1) { toast('Debe quedar al menos un super administrador activo.'); render(); return; } u.activo = t.checked; }
     saveUsers(); render(); toast('Permisos actualizados'); return;
   }
@@ -2815,11 +3037,24 @@ document.addEventListener('submit', async ev => {
     if (fd.nueva !== fd.repetir) { UI.formError = 'Las contraseñas nuevas no coinciden.'; render(); return; }
     u.hash = await hashPw(u.usuario, fd.nueva); saveUsers(); UI.formError = ''; UI.view = u.rol === 'cliente' ? 'p-solicitudes' : UI.profile === 'atila' ? 'bandeja' : 'inicio'; render(); toast('Contraseña actualizada'); return;
   }
+  if (kind === 'fabcomp') {
+    if (!canFab()) { toast('No tienes permiso para editar compromisos.'); return; }
+    const c = { id: f.dataset.id || uid('c'), cliente: fd.cliente.trim(), pais: fd.pais.trim(), lugar: fd.lugar.trim(), club: (fd.club || '').trim(),
+      canchas: Math.max(1, Math.min(999, Math.round(+fd.canchas || 1))), insumos: INSUMOS[fd.insumos] ? fd.insumos : '',
+      constr: fd.constr || '', partida: fd.partida || '', entrega: fd.entrega || '', nota: (fd.nota || '').trim() };
+    UI.fabDraft = c; // si hay un error, el formulario conserva lo escrito
+    if (/^atila\b/i.test(c.cliente)) { UI.formError = 'Los compromisos de Atila llegan solos desde su plataforma; aquí no se cargan a mano.'; render(); return; }
+    if ((c.constr && c.partida && c.partida < c.constr) || (c.partida && c.entrega && c.entrega < c.partida)) { UI.formError = 'Las fechas deben ir en orden: inicio de construcción, partida y entrega.'; render(); return; }
+    const i = FAB.compromisos.findIndex(x => x.id === c.id); if (i >= 0) FAB.compromisos[i] = c; else FAB.compromisos.push(c);
+    if (!(await fabGuardar([c], []))) return;
+    UI.fabEdit = null; UI.fabDraft = null; UI.formError = ''; render(); toast(i >= 0 ? 'Compromiso actualizado' : 'Compromiso creado'); return;
+  }
   if (kind === 'newuser') {
     const usuario = fd.usuario.trim();
     if (USERS.some(x => x.usuario.toLowerCase() === usuario.toLowerCase())) { UI.formError = `El usuario «${usuario}» ya existe. Elige otro.`; render(); return; }
-    const negocios = Object.keys(NEGOCIOS).filter(k => fd['neg_' + k]), modulos = Object.keys(MODULOS).filter(k => fd['mod_' + k]);
-    USERS.push({ id: uid('u'), usuario, nombre: fd.nombre.trim(), rol: fd.rol, negocios, modulos, activo: true, ...(await pwField(usuario, fd.clave)) });
+    const rol = me().rol === 'fabrica' ? 'fabrica' : fd.rol;
+    const negocios = rol === 'fabrica' ? ['fabrica'] : Object.keys(NEG_EQUIPO).filter(k => fd['neg_' + k]), modulos = rol === 'fabrica' ? undefined : Object.keys(MODULOS).filter(k => fd['mod_' + k]);
+    USERS.push({ id: uid('u'), usuario, nombre: fd.nombre.trim(), rol, negocios, modulos, activo: true, ...(await pwField(usuario, fd.clave)) });
     if (!(await saveUsers())) return; UI.newUser = false; UI.formError = ''; render(); toast(`Usuario ${usuario} creado`); return;
   }
   if (kind === 'pwreset') {
@@ -2896,6 +3131,7 @@ document.addEventListener('submit', async ev => {
     if (fd.cliente.trim() !== (p.cliente || '')) { cambios.push(`cliente «${p.cliente || ''}» → «${fd.cliente.trim()}»`); p.cliente = fd.cliente.trim(); }
     if (nC !== +p.canchas) { cambios.push(`canchas ${p.canchas} → ${nC}`); p.canchas = nC; }
     if (fd.prov !== p.prov || fd.ciudad.trim() !== p.ciudad) { const c = locate(fd.prov, fd.ciudad); cambios.push(`ubicación ${p.ciudad}, ${p.prov} → ${c.ciudad}, ${c.prov}`); Object.assign(p, { prov: c.prov, ciudad: c.ciudad, lat: c.lat, lon: c.lon }); }
+    if ((fd.insumos || '') !== (p.insumos || '')) { cambios.push(`cristales y arena: ${insumosTxt(p.insumos)} → ${insumosTxt(fd.insumos)}`); p.insumos = fd.insumos || ''; }
     if ((fd.comuna || '').trim() !== (p.comuna || '')) { cambios.push(`comuna → «${(fd.comuna || '').trim()}»`); p.comuna = (fd.comuna || '').trim(); }
     if (cambios.length) logP(p, `Datos del proyecto editados: ${cambios.join('; ')}.` + who());
     if (cambios.some(c => c.startsWith('canchas')) && p.packing) toast('Cambió la cantidad de canchas: recalcula el packing list.');

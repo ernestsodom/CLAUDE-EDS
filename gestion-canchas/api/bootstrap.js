@@ -1,5 +1,5 @@
-const { sql, currentUser, visibleUsers, isStaffAtila, send, handler } = require('./_lib');
-// Carga inicial: usuario conectado, usuarios visibles y datos de Atila según el rol.
+const { sql, currentUser, visibleUsers, isStaffAtila, isFabrica, fabricaData, send, handler } = require('./_lib');
+// Carga inicial: usuario conectado, usuarios visibles y datos de Atila según el rol; Fábrica recibe solo su panel.
 // Lo que ve un cliente de un negocio: sus cotizaciones publicadas (o las compartidas con él); las protegidas
 // llegan sin precios hasta que ingrese la clave. De un negocio ajeno solo recibe la cotización compartida.
 function forClient(d, me) {
@@ -26,5 +26,6 @@ module.exports = handler(async (req, res) => {
   }
   const [seq] = await sql`select valor from meta where clave = 'quoteSeq'`;
   const pick = t => rows.filter(r => r.tipo === t).map(r => r.data);
-  send(res, 200, { me, users, state: { v: 4, models: pick('modelo'), deals: pick('negocio'), projects: pick('proyecto'), quoteSeq: seq ? seq.valor : 0 } });
+  send(res, 200, { me, users, state: { v: 4, models: pick('modelo'), deals: pick('negocio'), projects: pick('proyecto'), quoteSeq: seq ? seq.valor : 0 },
+    ...(isFabrica(me) ? { fabrica: await fabricaData() } : {}) });
 });
