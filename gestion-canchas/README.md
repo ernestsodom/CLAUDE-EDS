@@ -186,4 +186,4 @@ Abrir `maqueta/index.html` en el navegador.
 ## Fábrica: vista compacta
 
 - «Todos juntos (cronológico)» mezcla los compromisos de todos los clientes, coloreados por cliente; «Separado por cliente» y «Por país» los agrupan.
-- «Compacta» (por defecto): los compromisos que no se cruzan en el tiempo comparten carril; cada barra muestra la cantidad de canchas y la fecha de entrega, y el encabezado suma las canchas a entregar por mes. «Detallada» mantiene una fila por compromiso con las tres fechas.
+- «Compacta» (por defecto): una fila fina por proyecto (solo los compromisos de un mismo proyecto comparten fila); cada barra muestra la cantidad de canchas y la fecha de entrega, y el encabezado suma las canchas a entregar por mes. «Detallada» mantiene una fila por compromiso con las tres fechas.

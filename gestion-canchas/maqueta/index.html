@@ -2050,16 +2050,16 @@ function fabTimeline(items, col, ver, grupos) {
   return `<div class="ftl"><div class="ftl-in">${head}<div class="ftl-body"><div class="ftl-bg">${bg}</div>${filas}</div></div></div>`;
 }
 // Vista compacta: cada compromiso es una barra fina (construcción → partida → entrega) con su cantidad de canchas y la fecha de entrega.
-// Los compromisos que no se cruzan en el tiempo comparten carril, así la línea de tiempo queda corta hacia abajo.
+// Una fila fina por proyecto (mismo cliente, lugar y club): solo los compromisos de un mismo proyecto comparten fila.
 function fabCompacta(items, col, ver, grupos, w) {
-  const { a, b, P, Pm, dentro, ancho, meses, bg } = w, LANE = 30, RES = 15; // RES: % que se reserva a la derecha para la etiqueta
+  const { a, b, P, Pm, dentro, ancho, meses, bg } = w, LANE = 30;
   const ini = x => x.constr || x.partida || x.entrega, fin = x => x.entrega || x.partida || x.constr;
   const visibles = l => l.filter(x => ini(x) && fin(x) >= a && ini(x) <= b);
-  const empaca = l => { const lanes = [], pos = new Map();
+  const proy = x => [x.cliente, x.lugar, x.club].map(v => String(v || '').trim().toLowerCase()).join('|');
+  const empaca = l => { const filas = [], pos = new Map();
     [...l].sort((x, y) => ini(x).localeCompare(ini(y)) || fin(x).localeCompare(fin(y))).forEach(x => {
-      const s = Pm(ini(x)), e = Pm(fin(x)) + RES; let i = lanes.findIndex(end => end <= s);
-      if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = e; pos.set(x, i); });
-    return { n: Math.max(1, lanes.length), pos }; };
+      let i = filas.indexOf(proy(x)); if (i < 0) { i = filas.length; filas.push(proy(x)); } pos.set(x, i); });
+    return { n: Math.max(1, filas.length), pos }; };
   const entMes = {}; items.forEach(x => { if (x.entrega && dentro(x.entrega)) { const m = x.entrega.slice(0, 7); entMes[m] = (entMes[m] || 0) + (+x.canchas || 0); } });
   const head = `<div class="ftl-head"><div class="ftl-hl label">${ver === 'pais' ? 'País' : ver === 'cliente' ? 'Cliente' : 'Todos juntos'}</div>
     <div class="ftl-months">${meses.map((s, i) => `<span class="${i % 2 ? 'alt' : ''}" style="left:${P(s)}%;width:${ancho(s)}%">${MESES[parse(s).getMonth()].slice(0, 3)} ${parse(s).getFullYear()}${entMes[s.slice(0, 7)] ? `<em title="Canchas a entregar en el mes">${entMes[s.slice(0, 7)]} c.</em>` : ''}</span>`).join('')}${dentro(TODAY) ? `<b class="ftl-hoy" style="left:${Pm(TODAY)}%">Hoy ${fmt(TODAY)}</b>` : ''}</div></div>`;
@@ -2074,7 +2074,7 @@ function fabCompacta(items, col, ver, grupos, w) {
     const lx = Math.min(Pm(fin(x)), 100);
     const edit = x.origen === 'manual' && canFab();
     return `<div class="fc-it" style="--cc:${c}"${edit ? ` data-act="fab-edit" data-id="${esc(x.id)}"` : ''} title="${esc(t)}${edit ? '\n(clic para editar)' : x.origen === 'atila' ? '\n🔒 viene de Atila' : ''}">${bar(x.constr, x.partida, 'ftl-prod fc')}${bar(x.partida, x.entrega, 'ftl-tr fc')}${mk(x.constr, 'm-c fc')}${mk(x.partida, 'm-p fc')}${mk(x.entrega, 'm-e fc')}
-      <span class="fc-lb" style="left:calc(${lx}% + 9px);top:${top}px"><b>${+x.canchas || 0}</b> ${(+x.canchas || 0) === 1 ? 'cancha' : 'canchas'} · ${x.entrega ? fmt(x.entrega) + (est(x, 'entrega') ? '≈' : '') : '—'}</span></div>`;
+      <span class="fc-lb" style="left:calc(${lx}% + 9px);top:${top}px"><b>${+x.canchas || 0}</b> ${(+x.canchas || 0) === 1 ? 'cancha' : 'canchas'} · ${x.entrega ? fmt(x.entrega) + (est(x, 'entrega') ? '≈' : '') : '—'} <span class="muted">· ${esc(x.lugar)}</span></span></div>`;
   };
   const bloque = (titulo, sub, cc, l) => { const v = visibles(l), { n, pos } = empaca(v), fuera = l.length - v.length;
     return `<div class="ftl-row fc-row" style="--cc:${cc}"><div class="ftl-lab"><span><b>${titulo}</b></span><span class="small muted">${sub}</span>${fuera ? `<span class="small muted">${fabPl(fuera, 'compromiso', 'compromisos')} fuera del rango</span>` : ''}</div>
@@ -2083,7 +2083,7 @@ function fabCompacta(items, col, ver, grupos, w) {
   const filas = ver === 'todos' ? bloque('Todos los clientes', tot(items), 'var(--accent)', items)
     : grupos.map(({ g, l }) => bloque(`${ver === 'cliente' ? `<i class="dotc" style="background:${col(g)}"></i>` : ''}${esc(g)}`, tot(l), ver === 'cliente' ? col(g) : 'var(--fg)', l)).join('');
   return `<div class="ftl compact"><div class="ftl-in">${head}<div class="ftl-body"><div class="ftl-bg">${bg}</div>${filas}</div></div></div>
-    <span class="muted small">Vista compacta: cada barra va del inicio de construcción a la entrega; se indica la cantidad de canchas y la fecha de entrega. Pasa el cursor sobre una barra para ver el detalle${canFab() ? ' o haz clic en un compromiso manual para editarlo' : ''}. «Detallada» muestra una fila por compromiso con las tres fechas.</span>`;
+    <span class="muted small">Vista compacta: una fila fina por proyecto; cada barra va del inicio de construcción a la entrega y se indica la cantidad de canchas y la fecha de entrega. Pasa el cursor sobre una barra para ver el detalle${canFab() ? ' o haz clic en un compromiso manual para editarlo' : ''}. «Detallada» muestra una fila por compromiso con las tres fechas.</span>`;
 }
 function fabForm(c, clientes, paises) {
   const v = UI.fabDraft || c || { cliente: '', pais: '', lugar: '', club: '', canchas: 1, insumos: '', constr: '', partida: '', entrega: '', nota: '' };
