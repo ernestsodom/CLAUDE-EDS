@@ -633,6 +633,24 @@ table.pk tr.pk-ok td { opacity: .6 }
 .ftl-dat span { font-size: 12px; white-space: nowrap } .ftl-dat .p { font-weight: 700; color: color-mix(in srgb, var(--cc) 65%, var(--fg)) } .ftl-dat .est { opacity: .75 }
 .lock { font-size: 11px }
 @media (max-width: 760px) { .ffil { grid-template-columns: 1fr } .ftl { --lab: 200px; --dat: 250px } }
+.ftl.compact { --lab: 190px; --dat: 0px }
+.ftl.compact .ftl-head, .ftl.compact .ftl-row { grid-template-columns: var(--lab) 1fr }
+.ftl.compact .ftl-months span em { display: block; font-style: normal; font-weight: 700; color: var(--accent); letter-spacing: 0; text-transform: none; margin-top: 15px; font-size: 11px }
+.ftl.compact .ftl-months { height: 58px }
+.fc-row { min-height: 0; border-bottom: 2px solid var(--line) }
+.fc-row .ftl-lab { align-content: start; padding-top: 10px }
+.fc-it { cursor: default } .fc-it[data-act] { cursor: pointer }
+.fc-it .ftl-prod.fc { top: auto; height: 10px; margin-top: -5px }
+.fc-it .ftl-tr.fc { top: auto; border-top-width: 2px; margin-top: -1px }
+.fc-it .ftl-m.fc { top: auto }
+.fc-it .m-p.fc { height: 18px; width: 5px }
+.fc-it .m-e.fc { width: 11px; height: 11px }
+.fc-it .m-c.fc { width: 10px; height: 10px; border-width: 2px }
+.fc-lb { position: absolute; transform: translateY(-50%); font-size: 11px; white-space: nowrap; z-index: 3; background: color-mix(in srgb, var(--surface) 85%, transparent); padding: 0 4px; border-radius: 4px; color: var(--fg) }
+.fc-lb b { color: color-mix(in srgb, var(--cc) 70%, var(--fg)); font-size: 12px }
+.fc-it:hover .ftl-prod { background: var(--cc) } .fc-it:hover .fc-lb { outline: 1px solid var(--cc) }
+.closebox { border: 2px solid #1f9d63 }
+.okbtn { background: #1f9d63; border-color: #1f9d63; color: #fff }
 </style>
 
 <div class="app">
@@ -929,7 +947,7 @@ const save = () => { if (API.on) { queueSync(); return true; } try { localStorag
 
 const UI = { profile: 'atila', view: 'bandeja', dealFilter: 'activos', deal: null, closing: false, newDeal: false, project: 'p1',
   cal: TODAY.slice(0, 7), calProject: '', mapProv: '', projOpen: false, cfg: null,
-  fabVer: 'cliente', fabOffCli: [], fabOffPais: [], fabRango: 'semestre', fabEnt: false, fabEdit: null, fabDel: null };
+  fabVer: 'todos', fabDens: 'compacta', fabOffCli: [], fabOffPais: [], fabRango: 'semestre', fabEnt: false, fabEdit: null, fabDel: null };
 try { const u = JSON.parse(localStorage.getItem(KEY + '-ui') || '{}'); if (u.view) UI.view = ['calendario', 'mapa'].includes(u.view) ? 'agenda' : u.view === 'configurador' ? 'bandeja' : u.view; if (u.profile) UI.profile = u.profile; } catch (e) {}
 const saveUI = () => { try { localStorage.setItem(KEY + '-ui', JSON.stringify({ view: UI.view, profile: UI.profile })); } catch (e) {} };
 // Fondo elegido por el usuario (negro o blanco); sin elección se sigue el tema del sistema.
@@ -1004,7 +1022,14 @@ function prepararDatos() {
 // El estado de cada etapa sale solo de las fechas: tarjetas, contadores, Gantt y calendario usan la misma regla.
 function stState(e) { return e.fin < TODAY ? 'completada' : e.inicio <= TODAY ? 'en_curso' : 'pendiente'; }
 const sinConfirmar = e => !e.real && e.fin < TODAY;
-function current(p) { return p.etapas.find(e => stState(e) !== 'completada') || null; }
+// Etapa actual: la primera no completada después de la última etapa confirmada como real.
+// Si una etapa posterior ya está confirmada, las anteriores se dan por hechas. Un proyecto cerrado con éxito no tiene etapa actual.
+const lastReal = p => { let i = -1; p.etapas.forEach((e, j) => { if (e.real) i = j; }); return i; };
+function current(p) {
+  if (p.cerrado) return null;
+  const lr = lastReal(p);
+  return p.etapas.find((e, j) => j > lr && stState(e) !== 'completada') || null;
+}
 const isClosed = p => !current(p);
 // Atraso: solo cuando, en el tiempo real, el proyecto no está en la etapa que le corresponde según su cronograma.
 // Que una etapa haya partido unos días después de lo comprometido no es atraso si hoy el proyecto está en esa etapa.
@@ -1012,13 +1037,13 @@ const isClosed = p => !current(p);
 // Los días se cuentan desde el día siguiente al fin previsto de la etapa más antigua en esa situación.
 function atrasoInfo(p) {
   if (isClosed(p)) return null;
-  const e = p.etapas.find(x => x.key !== 'venta' && !x.real && x.fin && x.fin < TODAY);
+  const lr = lastReal(p), e = p.etapas.find((x, j) => j > lr && x.key !== 'venta' && !x.real && x.fin && x.fin < TODAY);
   return e ? { dias: Math.max(1, diffDays(e.fin, TODAY)), etapa: e.key, fin: e.fin } : null;
 }
 function atraso(p) { const a = atrasoInfo(p); return a ? a.dias : 0; }
 function pStatus(p) {
   const c = current(p), d = atraso(p);
-  if (!c) return { txt: 'Cancha habilitada', cls: 'st-ok', key: 'fin' };
+  if (!c) return { txt: p.cerrado ? 'Cerrado con éxito · cancha habilitada' : 'Cancha habilitada', cls: 'st-ok', key: 'fin' };
   const pend = stState(c) === 'pendiente', txt = pend ? `${stageName(c.key)} desde ${fmt(c.inicio)}` : stageName(c.key);
   if (d) return { txt: `${txt} · atraso ${d} día${d === 1 ? '' : 's'}`, cls: 'st-bad', key: c.key };
   return { txt, cls: pend ? 'st-mut' : 'st-acc', key: c.key };
@@ -1710,6 +1735,7 @@ const isSuper = () => me()?.rol === 'superadmin';
 // Eliminar proyectos: siempre el super administrador; otros usuarios solo si se les dio el permiso.
 // Editar la cancha de un proyecto en cualquier momento: el super administrador y quien tenga el permiso.
 const canEditCancha = () => !!me() && (isSuper() || (me().rol === 'usuario' && !!me().editarCanchas));
+const canCloseProj = () => !!me() && (isSuper() || me().rol === 'usuario');
 const canDelProj = () => !!me() && (isSuper() || (me().rol === 'usuario' && !!me().eliminarProyectos));
 const nomCmp = t => String(t || '').toLowerCase().replace(/[—–-]/g, '-').replace(/\s+/g, ' ').trim();
 const canSee = neg => !!me() && (isSuper() || (neg === 'fabrica' ? me().rol === 'fabrica' : me().rol !== 'fabrica' && me().negocios.includes(neg)));
@@ -1975,7 +2001,7 @@ function vFabrica() {
     ${canFab() ? '<button class="btn primary" data-act="fab-new">+ Nuevo compromiso</button>' : ''}</div>
   ${editando}
   <div class="panel"><div class="pb ffil">
-    <span class="label">Ver</span><div><div class="tl-seg" role="group" aria-label="Cómo agrupar" style="display:inline-flex">${[['cliente', 'Por cliente'], ['pais', 'Por país'], ['todos', 'Todos juntos']].map(([k, t]) => `<button data-act="fab-ver" data-id="${k}" aria-pressed="${ver === k}">${t}</button>`).join('')}</div></div>
+    <span class="label">Ver</span><div><div class="tl-seg" role="group" aria-label="Cómo agrupar" style="display:inline-flex">${[['todos', 'Todos juntos (cronológico)'], ['cliente', 'Separado por cliente'], ['pais', 'Por país']].map(([k, t]) => `<button data-act="fab-ver" data-id="${k}" aria-pressed="${ver === k}">${t}</button>`).join('')}</div></div>
     <span class="label">Clientes</span><div class="fchips">${clientes.map(c => chip('cli', c, col(c))).join('')}${todoNada('cli')}</div>
     <span class="label">Países</span><div class="fchips">${paises.map(x => chip('pais', x)).join('')}${todoNada('pais')}</div>
     <span></span><label class="check small"><input type="checkbox" data-field="fab-ent" id="fab-ent" ${UI.fabEnt ? 'checked' : ''}> Mostrar también lo ya entregado</label>
@@ -1984,7 +2010,8 @@ function vFabrica() {
   ${grupos.length > 1 ? `<div class="fgroups">${grupos.map(({ g, l }) => { const pp = l.filter(x => x.partida && x.partida >= TODAY).sort((a, b) => a.partida.localeCompare(b.partida))[0];
     return `<div class="fgroup" style="--cc:${ver === 'cliente' ? col(g) : 'var(--accent)'}"><span class="label">${ver === 'cliente' ? 'Cliente' : 'País'}</span><b>${esc(g)}</b><span class="small">${fabPl(l.length, 'compromiso', 'compromisos')} · ${fabPl(fabSum(l), 'cancha', 'canchas')}</span><span class="small muted">${pp ? `Próxima partida ${fmt(pp.partida)} · ${esc(pp.lugar)}` : 'Sin partidas pendientes'}</span></div>`; }).join('')}</div>` : ''}
   <div class="panel"><div class="ph"><h3>Línea de tiempo · ${ver === 'cliente' ? 'por cliente' : ver === 'pais' ? 'por país' : 'todos juntos'}</h3>
-    <div class="tl-seg" role="group" aria-label="Rango de fechas">${[['mes', 'Mes'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['anio', 'Año'], ['todo', 'Todo']].map(([k, t]) => `<button data-act="fab-rango" data-id="${k}" aria-pressed="${(UI.fabRango || 'semestre') === k}">${t}</button>`).join('')}</div></div>
+    <div class="row" style="gap:8px"><div class="tl-seg" role="group" aria-label="Detalle">${[['compacta', 'Compacta'], ['detalle', 'Detallada']].map(([k, t]) => `<button data-act="fab-dens" data-id="${k}" aria-pressed="${(UI.fabDens || 'compacta') === k}">${t}</button>`).join('')}</div>
+    <div class="tl-seg" role="group" aria-label="Rango de fechas">${[['mes', 'Mes'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['anio', 'Año'], ['todo', 'Todo']].map(([k, t]) => `<button data-act="fab-rango" data-id="${k}" aria-pressed="${(UI.fabRango || 'semestre') === k}">${t}</button>`).join('')}</div></div></div>
     <div class="pb" style="display:grid;gap:12px">
       <div class="ftl-legend"><span><b class="lg m-c"></b>Inicio de construcción</span><span><i class="lg-bar"></i>Construcción</span><span><b class="lg m-p"></b>Partida de las canchas</span><span><i class="lg-tr"></i>Viaje</span><span><b class="lg m-e"></b>Entrega en el lugar</span><span class="muted">≈ fecha estimada · 🔒 viene de Atila</span>
         ${ver !== 'cliente' ? `<span class="sep"></span>${clientes.filter(c => items.some(x => x.cliente === c)).map(c => `<span><i class="dotc" style="background:${col(c)}"></i>${esc(c)}</span>`).join('')}` : ''}</div>
@@ -2002,6 +2029,7 @@ function fabTimeline(items, col, ver, grupos) {
   const semanas = []; if (span <= 200) { const d = parse(a); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); for (; isoOf(d) <= b; d.setDate(d.getDate() + 7)) semanas.push(isoOf(d)); }
   const bg = meses.map((s, i) => `<i class="mb${i % 2 ? ' alt' : ''}" style="left:${P(s)}%;width:${ancho(s)}%"></i>`).join('') + semanas.map(d => `<i class="wk" style="left:${P(d)}%"></i>`).join('')
     + (dentro(TODAY) ? `<i class="today" style="left:${Pm(TODAY)}%"></i>` : '');
+  if ((UI.fabDens || 'compacta') === 'compacta') return fabCompacta(items, col, ver, grupos, { a, b, span, P, Pm, dentro, ancho, meses, bg });
   const head = `<div class="ftl-head"><div class="ftl-hl label">${ver === 'pais' ? 'País · lugar' : 'Cliente · lugar'}</div>
     <div class="ftl-months">${meses.map((s, i) => `<span class="${i % 2 ? 'alt' : ''}" style="left:${P(s)}%;width:${ancho(s)}%">${MESES[parse(s).getMonth()].slice(0, 3)} ${parse(s).getFullYear()}</span>`).join('')}${dentro(TODAY) ? `<b class="ftl-hoy" style="left:${Pm(TODAY)}%">Hoy ${fmt(TODAY)}</b>` : ''}</div>
     <div class="ftl-dh"><span>Inicio constr.</span><span>Partida</span><span>Entrega</span></div></div>`;
@@ -2020,6 +2048,42 @@ function fabTimeline(items, col, ver, grupos) {
   };
   const filas = ver === 'todos' ? items.map(fila).join('') : grupos.map(({ g, l }) => `<div class="ftl-g" style="--cc:${ver === 'cliente' ? col(g) : 'var(--fg)'}"><b>${ver === 'cliente' ? `<i class="dotc" style="background:${col(g)}"></i>` : ''}${esc(g)}</b><span class="small muted">${fabPl(l.length, 'compromiso', 'compromisos')} · ${fabPl(fabSum(l), 'cancha', 'canchas')}</span></div>${l.map(fila).join('')}`).join('');
   return `<div class="ftl"><div class="ftl-in">${head}<div class="ftl-body"><div class="ftl-bg">${bg}</div>${filas}</div></div></div>`;
+}
+// Vista compacta: cada compromiso es una barra fina (construcción → partida → entrega) con su cantidad de canchas y la fecha de entrega.
+// Los compromisos que no se cruzan en el tiempo comparten carril, así la línea de tiempo queda corta hacia abajo.
+function fabCompacta(items, col, ver, grupos, w) {
+  const { a, b, P, Pm, dentro, ancho, meses, bg } = w, LANE = 30, RES = 15; // RES: % que se reserva a la derecha para la etiqueta
+  const ini = x => x.constr || x.partida || x.entrega, fin = x => x.entrega || x.partida || x.constr;
+  const visibles = l => l.filter(x => ini(x) && fin(x) >= a && ini(x) <= b);
+  const empaca = l => { const lanes = [], pos = new Map();
+    [...l].sort((x, y) => ini(x).localeCompare(ini(y)) || fin(x).localeCompare(fin(y))).forEach(x => {
+      const s = Pm(ini(x)), e = Pm(fin(x)) + RES; let i = lanes.findIndex(end => end <= s);
+      if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = e; pos.set(x, i); });
+    return { n: Math.max(1, lanes.length), pos }; };
+  const entMes = {}; items.forEach(x => { if (x.entrega && dentro(x.entrega)) { const m = x.entrega.slice(0, 7); entMes[m] = (entMes[m] || 0) + (+x.canchas || 0); } });
+  const head = `<div class="ftl-head"><div class="ftl-hl label">${ver === 'pais' ? 'País' : ver === 'cliente' ? 'Cliente' : 'Todos juntos'}</div>
+    <div class="ftl-months">${meses.map((s, i) => `<span class="${i % 2 ? 'alt' : ''}" style="left:${P(s)}%;width:${ancho(s)}%">${MESES[parse(s).getMonth()].slice(0, 3)} ${parse(s).getFullYear()}${entMes[s.slice(0, 7)] ? `<em title="Canchas a entregar en el mes">${entMes[s.slice(0, 7)]} c.</em>` : ''}</span>`).join('')}${dentro(TODAY) ? `<b class="ftl-hoy" style="left:${Pm(TODAY)}%">Hoy ${fmt(TODAY)}</b>` : ''}</div></div>`;
+  const est = (x, k) => x.origen === 'atila' && !(x.real || {})[k];
+  const it = (x, lane) => {
+    const c = col(x.cliente), top = lane * LANE + LANE / 2;
+    const bar = (d1, d2, cls) => d1 && d2 && d2 >= a && d1 <= b ? `<i class="${cls}" style="left:${Pm(d1)}%;width:${Math.max(0.4, Pm(d2) - Pm(d1))}%;top:${top}px"></i>` : '';
+    const mk = (d, cls) => dentro(d) ? `<b class="ftl-m ${cls}" style="left:${Pm(d)}%;top:${top}px"></b>` : '';
+    const t = [`${x.lugar}${x.club ? ' · ' + x.club : ''}`, `${x.cliente} · ${x.pais} · ${fabPl(+x.canchas || 0, 'cancha', 'canchas')}`,
+      `Inicio construcción: ${x.constr ? fmtY(x.constr) + (est(x, 'constr') ? ' (estimada)' : '') : '—'}`, `Partida: ${x.partida ? fmtY(x.partida) + (est(x, 'partida') ? ' (estimada)' : '') : '—'}`,
+      `Entrega en el lugar: ${x.entrega ? fmtY(x.entrega) + (est(x, 'entrega') ? ' (estimada)' : '') : '—'}`, insumosTxt ? insumosTxt(x.insumos) : ''].filter(Boolean).join('\n');
+    const lx = Math.min(Pm(fin(x)), 100);
+    const edit = x.origen === 'manual' && canFab();
+    return `<div class="fc-it" style="--cc:${c}"${edit ? ` data-act="fab-edit" data-id="${esc(x.id)}"` : ''} title="${esc(t)}${edit ? '\n(clic para editar)' : x.origen === 'atila' ? '\n🔒 viene de Atila' : ''}">${bar(x.constr, x.partida, 'ftl-prod fc')}${bar(x.partida, x.entrega, 'ftl-tr fc')}${mk(x.constr, 'm-c fc')}${mk(x.partida, 'm-p fc')}${mk(x.entrega, 'm-e fc')}
+      <span class="fc-lb" style="left:calc(${lx}% + 9px);top:${top}px"><b>${+x.canchas || 0}</b> ${(+x.canchas || 0) === 1 ? 'cancha' : 'canchas'} · ${x.entrega ? fmt(x.entrega) + (est(x, 'entrega') ? '≈' : '') : '—'}</span></div>`;
+  };
+  const bloque = (titulo, sub, cc, l) => { const v = visibles(l), { n, pos } = empaca(v), fuera = l.length - v.length;
+    return `<div class="ftl-row fc-row" style="--cc:${cc}"><div class="ftl-lab"><span><b>${titulo}</b></span><span class="small muted">${sub}</span>${fuera ? `<span class="small muted">${fabPl(fuera, 'compromiso', 'compromisos')} fuera del rango</span>` : ''}</div>
+      <div class="ftl-track" style="height:${n * LANE + 6}px">${v.map(x => it(x, pos.get(x))).join('')}</div></div>`; };
+  const tot = l => `${fabPl(l.length, 'compromiso', 'compromisos')} · <b>${fabPl(fabSum(l), 'cancha', 'canchas')}</b>`;
+  const filas = ver === 'todos' ? bloque('Todos los clientes', tot(items), 'var(--accent)', items)
+    : grupos.map(({ g, l }) => bloque(`${ver === 'cliente' ? `<i class="dotc" style="background:${col(g)}"></i>` : ''}${esc(g)}`, tot(l), ver === 'cliente' ? col(g) : 'var(--fg)', l)).join('');
+  return `<div class="ftl compact"><div class="ftl-in">${head}<div class="ftl-body"><div class="ftl-bg">${bg}</div>${filas}</div></div></div>
+    <span class="muted small">Vista compacta: cada barra va del inicio de construcción a la entrega; se indica la cantidad de canchas y la fecha de entrega. Pasa el cursor sobre una barra para ver el detalle${canFab() ? ' o haz clic en un compromiso manual para editarlo' : ''}. «Detallada» muestra una fila por compromiso con las tres fechas.</span>`;
 }
 function fabForm(c, clientes, paises) {
   const v = UI.fabDraft || c || { cliente: '', pais: '', lugar: '', club: '', canchas: 1, insumos: '', constr: '', partida: '', entrega: '', nota: '' };
@@ -2092,7 +2156,7 @@ function vProyectos() {
   const kpis = [['retiro', 'Próximo retiro de carga', prox ? fmt(stOf(prox, 'salida').inicio) : '—', 'kret', prox ? `${prox.nombre}${stOf(prox, 'salida').real ? '' : ' · estimada'}` : 'sin retiros pendientes', retiros], ['pend', 'Pendientes de entrega', pend.length, '', `${pendC} cancha${pendC === 1 ? '' : 's'} en total`, pend], ['espera', 'Diseño / por iniciar', count('espera'), '', '', est('espera')], ['construccion', 'En producción', count('construccion'), '', '', est('construccion')],
     ['transito', 'En tránsito', count('transito'), '', '', est('transito')], ['instalacion', 'En instalación', count('instalacion'), '', '', est('instalacion')], ['atraso', 'Con atraso', late, late ? 'st-bad' : '', 'etapa vencida sin confirmar', abiertos.filter(x => atraso(x))], ['cerrados', 'Cerrados', cerrados.length, 'st-ok', '', cerrados]];
   const sel = kpis.find(k => k[0] === UI.kpiSel);
-  return `<div class="head"><div><h1>Proyectos y <em>entregas</em></h1><p>Cada venta cerrada se convierte en un proyecto. El estado de cada proyecto se calcula con las fechas de su cronograma: los contadores, las tarjetas, el Gantt y el calendario usan la misma regla.</p></div></div>
+  return `<div class="head"><div><h1>Proyectos y <em>entregas</em></h1><p>Cada venta cerrada se convierte en un proyecto. El estado de cada proyecto se calcula con las fechas de su cronograma y las etapas confirmadas como reales; al terminar, ciérralo con «Cerrar proyecto con éxito» para sacarlo del cronograma. Los contadores, las tarjetas, el Gantt y el calendario usan la misma regla.</p></div></div>
   <div class="kpis">${kpis.map(([k, n, v, c, sub]) => `<button type="button" class="kpi kpi-btn" data-act="kpilist" data-id="${k}" aria-expanded="${UI.kpiSel === k}" title="Ver el listado"><i class="kchev" aria-hidden="true">▾</i><span class="label">${n}</span><b class="${c || ''}">${v}</b>${sub ? `<span class="small muted">${sub}</span>` : ''}</button>`).join('')}</div>
   ${sel ? kpiLista(sel[0], sel[1], sel[5]) : ''}
   <div class="panel"><div class="ph"><h3>Cronograma consolidado · ${abiertos.length} proyecto${abiertos.length === 1 ? '' : 's'} abierto${abiertos.length === 1 ? '' : 's'}</h3>
@@ -2204,7 +2268,7 @@ function projFiles(p) {
 function projectDetail(p) {
   const st = pStatus(p), late = atraso(p), by = k => stOf(p, k), v = by('venta'), ds = by('diseno'), pr = by('construccion'), sa = by('salida'), en = by('entrega');
   const editable = () => true; // todas las fechas se pueden cambiar, también las ya pasadas
-  const avisos = [
+  const avisos = p.cerrado ? [] : [
     v.real && ds.inicio < v.inicio ? 'Con este plazo el diseño definitivo debía empezar antes del cierre de la venta: posterga el retiro de carga o acorta la producción.' : '',
     pr.fin >= sa.inicio ? 'La producción termina después de la fecha de retiro de carga.' : '',
     late ? (a => `Atraso de ${late} día${late === 1 ? '' : 's'}: «${stageName(a.etapa)}» debía terminar el ${fmtY(a.fin)} y no está confirmada como realizada. Si ya terminó, márcala como real; si se corrió, corrige sus fechas.`)(atrasoInfo(p)) : ''].filter(Boolean);
@@ -2216,6 +2280,13 @@ function projectDetail(p) {
     entrega: sa.real ? '' : 'Entrega en obra = retiro de carga + días de transporte. Si cambias esta fecha se mueve el retiro de carga.',
     instalacion: p.instalBase ? `Comprometida al cierre de la venta: ${fmtY(p.instalBase)}.` : '', habilitada: '' };
   return `<div style="display:grid;gap:16px;min-width:0">
+  ${UI.closeProj === p.id && canCloseProj() && !p.cerrado ? `<form class="panel closebox" data-form="closeproj" data-id="${p.id}"><div class="pb" style="display:grid;gap:10px">
+      <b class="st-ok">Cerrar con éxito el proyecto «${esc(p.nombre)}»</b>
+      <p class="small" style="margin:0">El proyecto queda como <b>cerrado con éxito · cancha habilitada</b>: sale del cronograma consolidado y de los contadores de proyectos abiertos, y pasa a «Proyectos cerrados». Las etapas pendientes se marcan como realizadas y la habilitación queda en la fecha que indiques. Se puede reabrir después.</p>
+      <div class="form"><label class="field"><span>Fecha de habilitación de la cancha</span><input type="date" name="fecha" id="cp-fecha" value="${TODAY}" max="${TODAY}" required></label></div>
+      <label class="check small"><input type="checkbox" name="ok" id="cp-ok" required> Confirmo que la cancha está instalada y habilitada</label>
+      <div class="row"><button class="btn primary">Confirmar cierre</button><button type="button" class="btn ghost" data-act="closeproj-cancel">Cancelar</button></div>
+    </div></form>` : ''}
   ${UI.delProj === p.id && canDelProj() ? (() => { const d = p.dealId && S.deals.find(x => x.id === p.dealId);
     return `<form class="panel delbox" data-form="delproj" data-id="${p.id}"><div class="pb" style="display:grid;gap:10px">
       <b class="st-bad">Eliminar el proyecto «${esc(p.nombre)}»</b>
@@ -2223,7 +2294,7 @@ function projectDetail(p) {
       <label class="field"><span>Para confirmar, escribe el nombre del proyecto: <b>${esc(p.nombre)}</b>${/[—–]/.test(p.nombre) ? ' (puedes escribir la raya como un guion)' : ''}</span><input type="text" name="confirma" id="dp-${p.id}" autocomplete="off" required data-field="delproj-txt" data-id="${p.id}"></label>
       <div class="row"><button class="btn primary danger" id="dp-ok" disabled>Eliminar definitivamente</button><button type="button" class="btn ghost" data-act="delproj-cancel">Cancelar</button></div>
     </div></form>`; })() : ''}
-  <div class="panel"><div class="ph"><div><h2>${esc(lugar(p))}</h2><span class="small"><b>${esc(p.nombre)}</b> · ${esc(p.cliente)} · <span class="muted">${esc(p.ciudad)}, ${esc(p.prov)} · ${esc(p.comuna)}</span></span><div class="ins-row" style="margin-top:6px">${insumosBadges(p.insumos)}</div></div><div class="row" style="gap:8px"><span class="pill ${st.cls}">${st.txt}</span>${canDelProj() && UI.delProj !== p.id ? `<button class="btn sm ghost danger" data-act="delproj" data-id="${p.id}">Eliminar proyecto</button>` : ''}</div></div>
+  <div class="panel"><div class="ph"><div><h2>${esc(lugar(p))}</h2><span class="small"><b>${esc(p.nombre)}</b> · ${esc(p.cliente)} · <span class="muted">${esc(p.ciudad)}, ${esc(p.prov)} · ${esc(p.comuna)}</span></span><div class="ins-row" style="margin-top:6px">${insumosBadges(p.insumos)}</div></div><div class="row" style="gap:8px"><span class="pill ${st.cls}">${st.txt}</span>${canCloseProj() && !p.cerrado && UI.closeProj !== p.id ? `<button class="btn sm primary okbtn" data-act="closeproj" data-id="${p.id}">✓ Cerrar proyecto con éxito</button>` : ''}${canCloseProj() && p.cerrado ? `<button class="btn sm ghost" data-act="reopenproj" data-id="${p.id}">Reabrir proyecto</button>` : ''}${canDelProj() && UI.delProj !== p.id ? `<button class="btn sm ghost danger" data-act="delproj" data-id="${p.id}">Eliminar proyecto</button>` : ''}</div></div>
     <div class="pb" style="display:grid;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Línea de tiempo</h3><span class="muted small">Hoy ${fmtY(TODAY)}</span></div>${gantt(p)}</div></div>
   ${UI.editProj === p.id && canEditCancha() ? `<form class="panel" data-form="projcancha" data-id="${p.id}"><div class="ph"><h3>Editar proyecto y cancha</h3><div class="row"><button class="btn primary sm">Guardar cambios</button><button type="button" class="btn ghost sm" data-act="editcancha-cancel">Cancelar</button></div></div>
     <div class="pb" style="display:grid;gap:12px">
@@ -2257,7 +2328,7 @@ function projectDetail(p) {
         <div class="pb" style="display:grid;gap:10px">${viewer3d(projDz(p), { small: true })}
         ${specList(projDz(p), p)}
         <dl class="kv"><dt>Status</dt><dd><span class="pill ${st.cls}">${st.txt}</span></dd>${p.obs ? `<dt>Observaciones</dt><dd class="small">${esc(p.obs)}</dd>` : ''}</dl>
-        <span class="muted small">El status sale de las etapas del cronograma. ${canEditCancha() ? 'Tienes permiso para editar la cancha de este proyecto en cualquier momento.' : 'Las características de la cancha se definen en la bandeja de negocios antes del cierre; aquí solo se hace el seguimiento.'}</span></div></div>
+        <span class="muted small">El status sale de las etapas del cronograma y de las confirmadas como reales${p.cerrado ? `; cerrado con éxito el ${fmtY(p.cerrado.fecha)}${p.cerrado.por ? ' por ' + esc(p.cerrado.por) : ''}` : ''}. ${canEditCancha() ? 'Tienes permiso para editar la cancha de este proyecto en cualquier momento.' : 'Las características de la cancha se definen en la bandeja de negocios antes del cierre; aquí solo se hace el seguimiento.'}</span></div></div>
       ${projFiles(p)}
       <div class="panel"><div class="ph"><h3>Trazabilidad</h3></div><div class="pb" style="display:grid;gap:12px">
         <dl class="kv fechas">${p.etapas.map(e => `<dt>${stageName(e.key)}</dt><dd><span class="mono">${fmtY(e.inicio)}</span> ${estTag(e)}</dd>`).join('')}</dl>
@@ -2906,6 +2977,11 @@ document.addEventListener('click', ev => {
     case 'projback': UI.projOpen = false; UI.delProj = null; UI.editProj = null; render(); window.scrollTo(0, 0); break;
     case 'delproj': if (!canDelProj()) break; UI.delProj = id; render(); window.scrollTo(0, 0); setTimeout(() => { const i = document.getElementById('dp-' + id); if (i) i.focus(); }, 30); break;
     case 'delproj-cancel': UI.delProj = null; render(); break;
+    case 'closeproj': if (!canCloseProj()) break; UI.closeProj = id; render(); window.scrollTo(0, 0); break;
+    case 'closeproj-cancel': UI.closeProj = null; render(); break;
+    case 'reopenproj': { const p = project(id); if (!p || !canCloseProj() || !p.cerrado) break;
+      if (!confirm('¿Reabrir el proyecto «' + p.nombre + '»? Vuelve al cronograma y la habilitación queda sin confirmar.')) break;
+      delete p.cerrado; stOf(p, 'habilitada').real = false; logP(p, 'Proyecto reabierto'); commit('Proyecto reabierto'); break; }
     case 'editcancha': if (!canEditCancha()) break; UI.editProj = id; UI.dz = projDz(project(id)); UI.dzPart = 'pasto'; render(); break;
     case 'editcancha-cancel': UI.editProj = null; render(); break;
     case 'pk-gen': case 'pk-recalc': { const p = project(id), manual = p.packing ? p.packing.items.filter(i => !i.auto) : [];
@@ -2928,6 +3004,7 @@ document.addEventListener('click', ev => {
     case 'tlrango': UI.tlRango = id; render(); break;
     case 'kpilist': UI.kpiSel = UI.kpiSel === id ? null : id; render(); break;
     case 'fab-ver': UI.fabVer = id; render(); break;
+    case 'fab-dens': UI.fabDens = id; render(); break;
     case 'fab-rango': UI.fabRango = id; render(); break;
     case 'fab-toggle': { const i = id.indexOf('|'), val = id.slice(i + 1), k = id.slice(0, i) === 'cli' ? 'fabOffCli' : 'fabOffPais';
       UI[k] = UI[k].includes(val) ? UI[k].filter(x => x !== val) : [...UI[k], val]; render(); break; }
@@ -3141,6 +3218,18 @@ document.addEventListener('submit', async ev => {
     const despues = specTxt(projDz(p));
     if (despues !== antes) logP(p, `Cancha editada: ${despues}.` + who());
     UI.editProj = null; commit(cambios.length || despues !== antes ? 'Proyecto actualizado' : 'Sin cambios'); return;
+  }
+  if (kind === 'closeproj') {
+    const p = project(f.dataset.id);
+    if (!p || !canCloseProj()) { toast('No tienes permiso para cerrar proyectos.'); return; }
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(fd.fecha || '') && fd.fecha <= TODAY ? fd.fecha : TODAY;
+    p.etapas.forEach(e => {
+      if (e.key === 'habilitada') { e.inicio = e.fin = fecha; e.real = true; return; }
+      if (!e.real) { if (e.inicio > fecha) e.inicio = fecha; if (e.fin > fecha) e.fin = fecha; e.real = true; }
+    });
+    p.cerrado = { fecha, por: me() ? me().nombre : '' };
+    logP(p, `Proyecto cerrado con éxito: cancha habilitada el ${fmtY(fecha)}`);
+    UI.closeProj = null; commit('Proyecto cerrado con éxito'); return;
   }
   if (kind === 'delproj') {
     const p = project(f.dataset.id);

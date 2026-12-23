@@ -177,3 +177,13 @@ servicio de contenedores, manteniendo el frontend en Vercel.
 ## Ver la maqueta
 
 Abrir `maqueta/index.html` en el navegador.
+
+## Cierre del proyecto con éxito
+
+- El estado se calcula con las fechas del cronograma **y** las etapas confirmadas como reales: si una etapa posterior está confirmada, las anteriores se dan por hechas.
+- En la ficha del proyecto, «✓ Cerrar proyecto con éxito» (doble confirmación: fecha de habilitación + casilla) marca las etapas pendientes como realizadas, deja la habilitación en esa fecha y el proyecto pasa a «Proyectos cerrados», fuera del cronograma consolidado. «Reabrir proyecto» lo revierte.
+
+## Fábrica: vista compacta
+
+- «Todos juntos (cronológico)» mezcla los compromisos de todos los clientes, coloreados por cliente; «Separado por cliente» y «Por país» los agrupan.
+- «Compacta» (por defecto): los compromisos que no se cruzan en el tiempo comparten carril; cada barra muestra la cantidad de canchas y la fecha de entrega, y el encabezado suma las canchas a entregar por mes. «Detallada» mantiene una fila por compromiso con las tres fechas.
